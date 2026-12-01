@@ -53,6 +53,11 @@ public partial class App : Application
         _store.Load();
         Themes.ThemeManager.Apply(_store.Current.Theme);
 
+        // ציור בתוכנה: בלי התקן Direct3D, חוסך עשרות מגה של זיכרון (חייב לפני יצירת החלון הראשון)
+        if (_store.Current.LowMemoryRendering)
+            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+
+        BuiltInPlugins.Prepare();
         var catalog = new PluginCatalog();
         catalog.Scan();
 
@@ -63,10 +68,9 @@ public partial class App : Application
         _tray = new TrayIcon(_manager, ExitApp);
 
         _messages = new MessageWindow();
-        _messages.HotkeyPressed += () => _manager.ToggleAll();
         _messages.ExplorerRestarted += () => _manager.OnExplorerRestarted();
-        if (!_messages.RegisterHotkey())
-            Logger.Warn(Loc.Get("Tray_HotkeyFailed"));
+        var hotkeys = new HotkeyService(_messages, _store, () => _manager.ToggleAll(), () => _tray.ShowPanel());
+        hotkeys.RegisterAll();
 
         _manager.RestoreAll();
 
@@ -79,6 +83,8 @@ public partial class App : Application
             _tray.ShowBalloon(Loc.Get("Tray_Running"));
             _tray.ShowPanel("gadgets"); // בהפעלה הראשונה מציגים את לוח הבקרה
         }
+
+        MemoryTrimmer.Start();
 
         if (catalog.Errors.Count > 0)
             _tray.ShowBalloon(string.Join(Environment.NewLine, catalog.Errors), System.Windows.Forms.ToolTipIcon.Warning);
@@ -117,6 +123,7 @@ public partial class App : Application
     private void ExitApp()
     {
         Logger.Info("יציאה");
+        MemoryTrimmer.Stop();
         _messages?.Dispose();
         _manager?.Dispose();
         _tray?.Dispose();

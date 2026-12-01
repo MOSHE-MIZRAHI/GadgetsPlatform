@@ -36,7 +36,7 @@ internal sealed class PluginCatalog
     /// <summary>ספריות שכבר נטענו, לפי נתיב מלא. כמה גאדג'טים יכולים לחלוק DLL אחד.</summary>
     private readonly Dictionary<string, Assembly> _assemblies = new(StringComparer.OrdinalIgnoreCase);
 
-    public static string BuiltInDirectory => Path.Combine(AppContext.BaseDirectory, "plugins");
+    public static string BuiltInDirectory => BuiltInPlugins.Directory;
     public static string UserDirectory => Path.Combine(SettingsStore.AppDataRoot, "plugins");
 
     public IReadOnlyCollection<PluginInfo> All => _plugins.Values;

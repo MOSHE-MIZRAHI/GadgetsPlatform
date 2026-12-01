@@ -19,13 +19,12 @@
   <data name="Tray_ImportSettings" xml:space="preserve"><value>ייבוא הגדרות…</value></data>
   <data name="Tray_OpenLog" xml:space="preserve"><value>פתיחת קובץ היומן</value></data>
   <data name="Tray_Exit" xml:space="preserve"><value>יציאה</value></data>
-  <data name="Tray_HotkeyHint" xml:space="preserve"><value>קיצור להצגה/הסתרה: Ctrl+Alt+G</value></data>
   <data name="Tray_PluginsReloaded" xml:space="preserve"><value>נטענו {0} תוספים. {1} שגיאות.</value></data>
   <data name="Tray_Running" xml:space="preserve"><value>הגאדג'טים פועלים. לחיצה על האייקון פותחת את לוח הבקרה.</value></data>
   <data name="Tray_ImportDone" xml:space="preserve"><value>ההגדרות יובאו. הבועות נטענו מחדש.</value></data>
   <data name="Tray_ImportFailed" xml:space="preserve"><value>ייבוא ההגדרות נכשל: {0}</value></data>
   <data name="Tray_ExportDone" xml:space="preserve"><value>ההגדרות נשמרו אל {0}</value></data>
-  <data name="Tray_HotkeyFailed" xml:space="preserve"><value>לא ניתן לרשום את קיצור המקלדת Ctrl+Alt+G (אולי תפוס על ידי תוכנה אחרת).</value></data>
+  <data name="Tray_HotkeyFailed" xml:space="preserve"><value>לא ניתן לרשום את קיצור המקלדת {0} (אולי תפוס על ידי תוכנה אחרת).</value></data>
   <data name="Bubble_Settings" xml:space="preserve"><value>הגדרות</value></data>
   <data name="Bubble_IdleOpacity" xml:space="preserve"><value>שקיפות במנוחה</value></data>
   <data name="Bubble_Layer" xml:space="preserve"><value>שכבה</value></data>
@@ -70,7 +69,19 @@
   <data name="Panel_PluginsFolder" xml:space="preserve"><value>תיקיית התוספים</value></data>
   <data name="Panel_LogFile" xml:space="preserve"><value>קובץ היומן</value></data>
   <data name="Panel_Open" xml:space="preserve"><value>פתיחה</value></data>
-  <data name="Panel_Hotkey" xml:space="preserve"><value>קיצור מקלדת להצגה/הסתרה של כל הבועות: Ctrl+Alt+G</value></data>
+  <data name="Panel_Hotkey" xml:space="preserve"><value>קיצור מקלדת להצגה/הסתרה של כל הבועות: {0}</value></data>
+  <data name="Panel_Hotkeys" xml:space="preserve"><value>קיצורי מקלדת</value></data>
+  <data name="Panel_HotkeyToggle" xml:space="preserve"><value>הצגה/הסתרה של כל הבועות</value></data>
+  <data name="Panel_HotkeyPanel" xml:space="preserve"><value>פתיחת לוח הבקרה</value></data>
+  <data name="Panel_HotkeyNone" xml:space="preserve"><value>ללא</value></data>
+  <data name="Panel_HotkeyRecording" xml:space="preserve"><value>הקש צירוף…</value></data>
+  <data name="Panel_HotkeyHint" xml:space="preserve"><value>לוחצים על הכפתור ומקישים את הצירוף החדש (למשל Ctrl+Alt+G). Esc מבטל, Backspace מוחק את הקיצור.</value></data>
+  <data name="Panel_HotkeyTaken" xml:space="preserve"><value>הצירוף {0} תפוס (על ידי תוכנה אחרת או על ידי הקיצור השני). נסו צירוף אחר.</value></data>
+  <data name="Panel_HotkeyInvalid" xml:space="preserve"><value>צריך לפחות מקש בקרה אחד (Ctrl, Alt, Shift או Win) ועוד מקש רגיל.</value></data>
+  <data name="Panel_Author" xml:space="preserve"><value>נכתב ונבנה ע"י משה מזרחי</value></data>
+  <data name="Panel_Performance" xml:space="preserve"><value>ביצועים</value></data>
+  <data name="Panel_LowMemory" xml:space="preserve"><value>מצב חיסכון בזיכרון (ציור בלי כרטיס מסך)</value></data>
+  <data name="Panel_LowMemoryNote" xml:space="preserve"><value>חוסך זיכרון ניכר. השינוי ייכנס לתוקף בהפעלה הבאה של התוכנה.</value></data>
   <data name="Bubble_Remove" xml:space="preserve"><value>הסרת הגאדג'ט</value></data>
   <data name="Bubble_RemoveConfirm" xml:space="preserve"><value>לאשר? ({0})</value></data>
   <data name="Bubble_Close" xml:space="preserve"><value>סגירה</value></data>

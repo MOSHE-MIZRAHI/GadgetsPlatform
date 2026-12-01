@@ -69,6 +69,15 @@ public sealed class AppSettings
     /// <summary>מזהה ערכת הנושא של כל הבועות. ראו ThemeManager.</summary>
     public string Theme { get; set; } = "dark";
 
+    /// <summary>קיצור מקלדת גלובלי להצגה/הסתרה של כל הבועות. ריק = ללא קיצור.</summary>
+    public string HotkeyToggle { get; set; } = "Ctrl+Alt+G";
+
+    /// <summary>קיצור מקלדת גלובלי לפתיחת לוח הבקרה. ריק = ללא קיצור.</summary>
+    public string HotkeyPanel { get; set; } = "";
+
+    /// <summary>ציור בתוכנה במקום בכרטיס המסך: חוסך זיכרון (בועות קטנות לא צריכות האצה).</summary>
+    public bool LowMemoryRendering { get; set; } = true;
+
     /// <summary>האם זו ההפעלה הראשונה (כדי לפתוח גאדג'ט דוגמה).</summary>
     public bool FirstRunDone { get; set; }
 }

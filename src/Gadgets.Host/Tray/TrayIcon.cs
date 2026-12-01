@@ -29,7 +29,12 @@ internal sealed class TrayIcon : IDisposable
     /// <summary>פותח את לוח הבקרה (יוצר אותו בפעם הראשונה).</summary>
     public void ShowPanel(string? page = null)
     {
-        _panel ??= new Panel.ControlPanelWindow(_mgr, this);
+        if (_panel == null)
+        {
+            // החלון נבנה מחדש בכל פתיחה ומשתחרר בסגירה, כדי שלא יחזיק זיכרון כשהוא סגור
+            _panel = new Panel.ControlPanelWindow(_mgr, this);
+            _panel.Closed += (_, _) => { _panel = null; MemoryTrimmer.TrimSoon(); };
+        }
         _panel.ShowAndFocus(page);
     }
 
@@ -54,7 +59,7 @@ internal sealed class TrayIcon : IDisposable
             ContextMenuStrip = _menu,
             Visible = true,
         };
-        // לחיצה שמאלית: לוח הבקרה. (הצגה/הסתרה של כל הבועות: בתפריט או Ctrl+Alt+G)
+        // לחיצה שמאלית: לוח הבקרה. (הצגה/הסתרה של כל הבועות: בתפריט או בקיצור המקלדת)
         _icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowPanel(); };
     }
 
@@ -96,7 +101,7 @@ internal sealed class TrayIcon : IDisposable
 
         _menu.Items.Add(new ToolStripMenuItem(
             Loc.Get(_mgr.IsHiddenByUser ? "Tray_ShowAll" : "Tray_HideAll"), null, (_, _) => _mgr.ToggleAll())
-        { ShortcutKeyDisplayString = "Ctrl+Alt+G" });
+        { ShortcutKeyDisplayString = HotkeyService.Current?.Get(HotkeyService.ToggleId) ?? "" });
 
         _menu.Items.Add(new ToolStripSeparator());
 

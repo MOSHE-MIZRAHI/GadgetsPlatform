@@ -24,7 +24,7 @@ namespace Gadgets.Host.Panel;
 /// <summary>
 /// לוח הבקרה: חלון התוכנה הראשי. ארבעה עמודים: גאדג'טים, ערכות נושא, הגדרות, אודות.
 /// נבנה בקוד (לא XAML) כדי שהעמודים יתעדכנו בקלות לפי מצב הבועות.
-/// סגירת החלון רק מסתירה אותו; התוכנה ממשיכה לרוץ במגש.
+/// סגירת החלון משחררת אותו מהזיכרון; התוכנה ממשיכה לרוץ במגש.
 /// </summary>
 internal sealed class ControlPanelWindow : Window
 {
@@ -276,7 +276,7 @@ internal sealed class ControlPanelWindow : Window
     private UIElement BuildSettingsPage()
     {
         var s = _mgr.Settings;
-        var page = new StackPanel { MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Right };
+        var page = new StackPanel { MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Left }; // ב-RTL: Left = צד ימין במסך
         page.Children.Add(PageHeader("Panel_SettingsTitle", null));
 
         // התנהגות
@@ -297,8 +297,25 @@ internal sealed class ControlPanelWindow : Window
         touchValue.Text = $"{touch.Value:0}";
         touch.ValueChanged += (_, e) => { touchValue.Text = $"{e.NewValue:0}"; s.TouchIdleSeconds = e.NewValue; Save(); };
         behavior.Children.Add(touch);
-        behavior.Children.Add(new TextBlock { Text = Loc.Get("Panel_Hotkey"), FontSize = 12, Foreground = Subtle(), Margin = new Thickness(0, 8, 0, 0) });
         page.Children.Add(Card(behavior));
+
+        // קיצורי מקלדת
+        var keys = new StackPanel();
+        keys.Children.Add(SectionTitle("Panel_Hotkeys"));
+        var keysError = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
+        keysError.SetResourceReference(TextBlock.ForegroundProperty, "DangerBrush");
+        keys.Children.Add(HotkeyRow("Panel_HotkeyToggle", HotkeyService.ToggleId, keysError));
+        keys.Children.Add(HotkeyRow("Panel_HotkeyPanel", HotkeyService.PanelId, keysError));
+        keys.Children.Add(keysError);
+        keys.Children.Add(new TextBlock { Text = Loc.Get("Panel_HotkeyHint"), FontSize = 11.5, Foreground = Subtle(), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
+        page.Children.Add(Card(keys));
+
+        // ביצועים
+        var perf = new StackPanel();
+        perf.Children.Add(SectionTitle("Panel_Performance"));
+        perf.Children.Add(Toggle("Panel_LowMemory", s.LowMemoryRendering, v => { s.LowMemoryRendering = v; Save(); }));
+        perf.Children.Add(new TextBlock { Text = Loc.Get("Panel_LowMemoryNote"), FontSize = 11.5, Foreground = Subtle(), TextWrapping = TextWrapping.Wrap });
+        page.Children.Add(Card(perf));
 
         // מתקדם
         var adv = new StackPanel();
@@ -328,20 +345,85 @@ internal sealed class ControlPanelWindow : Window
 
     private void Save() => _mgr.Store.RequestSave();
 
+    /// <summary>
+    /// שורת קיצור: שם הפעולה וכפתור שמציג את הצירוף. לחיצה על הכפתור מתחילה הקלטה:
+    /// המקש הבא (עם מקשי בקרה) נקבע כקיצור. Esc מבטל, Backspace/Delete מוחק.
+    /// </summary>
+    private UIElement HotkeyRow(string labelKey, int id, TextBlock error)
+    {
+        var svc = HotkeyService.Current;
+        var row = new DockPanel { Margin = new Thickness(0, 2, 0, 6) };
+        var btn = new Button { MinWidth = 150, Padding = new Thickness(12, 6, 12, 6), FontSize = 12.5, FlowDirection = FlowDirection.LeftToRight, Focusable = true };
+        if (TryFindResource("BubbleButton") is Style st) btn.Style = st;
+        DockPanel.SetDock(btn, Dock.Right); // ב-RTL: Right = סוף השורה (שמאל)
+        row.Children.Add(btn);
+        row.Children.Add(new TextBlock { Text = Loc.Get(labelKey), FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
+
+        var recording = false;
+        string Current() => svc?.Get(id) is { Length: > 0 } k ? k : Loc.Get("Panel_HotkeyNone");
+        void Show() { btn.Content = Current(); btn.ClearValue(BackgroundProperty); }
+        void Stop()
+        {
+            if (!recording) return;
+            recording = false;
+            svc?.Resume();
+            Show();
+        }
+        void Fail(string message) { error.Text = message; error.Visibility = Visibility.Visible; }
+        Show();
+
+        btn.Click += (_, _) =>
+        {
+            if (recording) { Stop(); return; }
+            recording = true;
+            error.Visibility = Visibility.Collapsed;
+            svc?.Suspend(); // כדי שהצירוף הקיים לא ייתפס על ידי Windows בזמן ההקלטה
+            btn.Content = Loc.Get("Panel_HotkeyRecording");
+            btn.SetResourceReference(BackgroundProperty, "AccentSoftBrush");
+            btn.Focus();
+        };
+        btn.LostKeyboardFocus += (_, _) => Stop();
+        btn.PreviewKeyDown += (_, e) =>
+        {
+            if (!recording) return;
+            e.Handled = true;
+            var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+            var mods = System.Windows.Input.Keyboard.Modifiers;
+            if (HotkeyGesture.IsModifierKey(key)) return; // מחכים למקש הרגיל
+            if (mods == System.Windows.Input.ModifierKeys.None && key == System.Windows.Input.Key.Escape) { Stop(); return; }
+
+            HotkeyGesture gesture = default;
+            if (!(mods == System.Windows.Input.ModifierKeys.None && key is System.Windows.Input.Key.Back or System.Windows.Input.Key.Delete))
+            {
+                gesture = new HotkeyGesture(mods, key);
+                if (!gesture.IsValid) { Fail(Loc.Get("Panel_HotkeyInvalid")); return; }
+            }
+
+            recording = false;
+            svc?.Resume();
+            if (svc != null && !svc.TrySet(id, gesture)) Fail(Loc.Format("Panel_HotkeyTaken", gesture.ToString()));
+            Show();
+        };
+        return row;
+    }
+
     // =====================================================================
     // עמוד אודות
     // =====================================================================
 
     private UIElement BuildAboutPage()
     {
-        var page = new StackPanel { MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Right };
+        var page = new StackPanel { MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Left }; // ב-RTL: Left = צד ימין במסך
         page.Children.Add(PageHeader("Panel_AboutTitle", null));
 
         var info = new StackPanel();
         info.Children.Add(new TextBlock { Text = Loc.Get("AppName"), FontSize = 20, FontWeight = FontWeights.SemiBold });
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
         info.Children.Add(new TextBlock { Text = Loc.Format("Panel_Version", $"{ver?.Major}.{ver?.Minor}.{ver?.Build}"), Foreground = Subtle(), Margin = new Thickness(0, 4, 0, 0) });
-        info.Children.Add(new TextBlock { Text = Loc.Get("Panel_Hotkey"), Foreground = Subtle(), Margin = new Thickness(0, 4, 0, 0) });
+        info.Children.Add(new TextBlock { Text = Loc.Get("Panel_Author"), FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 0) });
+        var toggleKey = HotkeyService.Current?.Get(HotkeyService.ToggleId);
+        if (!string.IsNullOrEmpty(toggleKey))
+            info.Children.Add(new TextBlock { Text = Loc.Format("Panel_Hotkey", toggleKey), Foreground = Subtle(), Margin = new Thickness(0, 6, 0, 0) });
         page.Children.Add(Card(info));
 
         var paths = new StackPanel();
@@ -497,11 +579,6 @@ internal sealed class ControlPanelWindow : Window
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if (!_allowClose)
-        {
-            e.Cancel = true;
-            Hide(); // התוכנה ממשיכה לרוץ במגש
-        }
         base.OnClosing(e);
     }
 

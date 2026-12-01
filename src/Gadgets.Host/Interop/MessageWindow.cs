@@ -1,24 +1,22 @@
 using System;
+using System.Collections.Generic;
 using System.Windows.Interop;
 using static Gadgets.Host.Interop.NativeMethods;
 
 namespace Gadgets.Host.Interop;
 
 /// <summary>
-/// חלון נסתר ברמה העליונה שמקבל הודעות מערכת: קיצור מקלדת גלובלי,
+/// חלון נסתר ברמה העליונה שמקבל הודעות מערכת: קיצורי מקלדת גלובליים,
 /// ו-TaskbarCreated (נשלחת כש-Explorer עולה מחדש, ואז צריך לחבר מחדש בועות לשולחן העבודה).
 /// </summary>
 internal sealed class MessageWindow : IDisposable
 {
-    private const int HotkeyId = 0x4744; // "GD"
-    private const uint MOD_ALT = 0x0001, MOD_CONTROL = 0x0002, MOD_NOREPEAT = 0x4000;
-    private const uint VK_G = 0x47;
-
     private readonly HwndSource _source;
     private readonly uint _taskbarCreatedMsg;
-    private bool _hotkeyRegistered;
+    private readonly HashSet<int> _registered = [];
 
-    public event Action? HotkeyPressed;
+    /// <summary>נקרא עם מזהה הקיצור שנלחץ.</summary>
+    public event Action<int>? HotkeyPressed;
     public event Action? ExplorerRestarted;
 
     public MessageWindow()
@@ -30,18 +28,30 @@ internal sealed class MessageWindow : IDisposable
         _taskbarCreatedMsg = RegisterWindowMessage("TaskbarCreated");
     }
 
-    /// <summary>רושם Ctrl+Alt+G. מחזיר false אם הקיצור תפוס.</summary>
-    public bool RegisterHotkey()
+    /// <summary>
+    /// רושם (או מחליף) קיצור תחת מזהה. קיצור ריק רק מבטל את הקודם.
+    /// מחזיר false אם הקיצור תפוס על ידי תוכנה אחרת או לא תקין.
+    /// </summary>
+    public bool Register(int id, HotkeyGesture gesture)
     {
-        _hotkeyRegistered = RegisterHotKey(_source.Handle, HotkeyId, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_G);
-        return _hotkeyRegistered;
+        Unregister(id);
+        if (gesture.IsEmpty) return true;
+        if (!gesture.IsValid) return false;
+        if (!RegisterHotKey(_source.Handle, id, gesture.NativeModifiers, gesture.VirtualKey)) return false;
+        _registered.Add(id);
+        return true;
+    }
+
+    public void Unregister(int id)
+    {
+        if (_registered.Remove(id)) UnregisterHotKey(_source.Handle, id);
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WM_HOTKEY && wParam.ToInt32() == HotkeyId)
+        if (msg == WM_HOTKEY && _registered.Contains(wParam.ToInt32()))
         {
-            HotkeyPressed?.Invoke();
+            HotkeyPressed?.Invoke(wParam.ToInt32());
             handled = true;
         }
         else if (_taskbarCreatedMsg != 0 && msg == (int)_taskbarCreatedMsg)
@@ -53,7 +63,8 @@ internal sealed class MessageWindow : IDisposable
 
     public void Dispose()
     {
-        if (_hotkeyRegistered) UnregisterHotKey(_source.Handle, HotkeyId);
+        foreach (var id in _registered) UnregisterHotKey(_source.Handle, id);
+        _registered.Clear();
         _source.RemoveHook(WndProc);
         _source.Dispose();
     }

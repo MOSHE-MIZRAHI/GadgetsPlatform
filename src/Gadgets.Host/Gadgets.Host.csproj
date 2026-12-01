@@ -12,6 +12,39 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <!-- את ה-DPI קובע app.manifest (WPF), לא WinForms -->
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
+
+    <!-- חיסכון בזיכרון: GC ללא חוט רקע נוסף, ומצב "שמירה על זיכרון" (דוחס את הערימה בתדירות גבוהה יותר) -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+
+  <!--
+    הפצה כקובץ EXE יחיד: dotnet publish -c Release -r win-x64 -p:SingleExe=true
+    כל הספריות (כולל תוספים מובנים) ארוזות בתוך Gadgets.exe; אין קבצי DLL/PDB גלויים ליד הקובץ.
+  -->
+  <PropertyGroup Condition="'$(SingleExe)' == 'true'">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- ללא דחיסה: דחיסה הייתה מחייבת לפרוס את הספריות לזיכרון פרטי בכל הפעלה (יותר RAM).
+         הקובץ גדול יותר בדיסק, אבל ה-zip להורדה דוחס אותו. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- בלי קבצי XML/PDB של ספריות ליד ה-EXE -->
+    <AllowedReferenceRelatedFileExtensions>.none</AllowedReferenceRelatedFileExtensions>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    <SatelliteResourceLanguages>he;en</SatelliteResourceLanguages>
+    <EmbedBuiltInPlugins>true</EmbedBuiltInPlugins>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,7 +65,7 @@
       <LogicalName>Gadgets.Host.Resources.Strings.resources</LogicalName>
     </EmbeddedResource>
     <!-- תוספי HTML לדוגמה מועתקים כמו שהם -->
-    <None Include="..\..\plugins-web\**\*" LinkBase="plugins" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\plugins-web\**\*" LinkBase="plugins" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <!-- העתקת התוספים המובנים (DLL) לתיקיית plugins\ בפלט וב-publish -->
@@ -52,10 +85,30 @@
     <Copy SourceFiles="@(_PluginFiles)" DestinationFiles="@(_PluginFiles->'$(OutDir)plugins\%(PluginId)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="PublishBuiltInPlugins" AfterTargets="Publish">
+
+  <!--
+    תוספים מובנים בתוך ה-EXE: התוספים (DLL ו-HTML) נארזים ל-zip שמוטמע כמשאב.
+    בהפעלה הראשונה הם נפרסים ל-%LocalAppData%\GadgetsPlatform\builtin\ (ראו BuiltInPlugins.cs).
+  -->
+  <Target Name="EmbedBuiltInPluginsZip" BeforeTargets="PrepareResourceNames" DependsOnTargets="ResolveProjectReferences"
+          Condition="'$(EmbedBuiltInPlugins)' == 'true'">
+    <PropertyGroup>
+      <_PluginStage>$(IntermediateOutputPath)plugin-stage\</_PluginStage>
+      <_PluginZip>$(IntermediateOutputPath)builtin-plugins.zip</_PluginZip>
+    </PropertyGroup>
     <ItemGroup>
-      <_PubPluginFiles Include="$(OutDir)plugins\**\*" />
+      <_StageFiles Include="%(BuiltInPlugin.ProjectDir)bin\$(Configuration)\$(TargetFramework)\**\*"
+                   Exclude="%(BuiltInPlugin.ProjectDir)bin\$(Configuration)\$(TargetFramework)\**\Gadgets.Sdk.*;%(BuiltInPlugin.ProjectDir)bin\$(Configuration)\$(TargetFramework)\**\Microsoft.Windows.SDK.NET.dll;%(BuiltInPlugin.ProjectDir)bin\$(Configuration)\$(TargetFramework)\**\WinRT.Runtime.dll;%(BuiltInPlugin.ProjectDir)bin\$(Configuration)\$(TargetFramework)\**\*.pdb">
+        <PluginId>%(BuiltInPlugin.Identity)</PluginId>
+      </_StageFiles>
+      <_StageWeb Include="..\..\plugins-web\**\*" />
     </ItemGroup>
-    <Copy SourceFiles="@(_PubPluginFiles)" DestinationFiles="@(_PubPluginFiles->'$(PublishDir)plugins\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <RemoveDir Directories="$(_PluginStage)" />
+    <Copy SourceFiles="@(_StageFiles)" DestinationFiles="@(_StageFiles->'$(_PluginStage)%(PluginId)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_StageWeb)" DestinationFiles="@(_StageWeb->'$(_PluginStage)%(RecursiveDir)%(Filename)%(Extension)')" />
+    <ZipDirectory SourceDirectory="$(_PluginStage)" DestinationFile="$(_PluginZip)" Overwrite="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(_PluginZip)" LogicalName="Gadgets.BuiltInPlugins.zip" WithCulture="false" Type="Non-Resx" />
+    </ItemGroup>
   </Target>
 </Project>
