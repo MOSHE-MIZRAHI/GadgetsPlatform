@@ -1,0 +1,22 @@
+{
+  "id": "clipboard-converter",
+  "name": "ממיר יחידות ומטבע",
+  "description": "מעתיקים $50 או 10 inches ורואים מיד את ההמרה",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "💱",
+  "category": "כלים חכמים",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Utilities.ClipboardConverterGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 250,
+  "defaultHeight": 150,
+  "minWidth": 210,
+  "minHeight": 130,
+  "allowMultiple": false,
+  "permissions": [
+    "clipboard",
+    "network"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "disk-space",
+  "name": "שטח דיסקים",
+  "description": "טבעת לכל כונן, באדום כשנשאר פחות מ-10% פנוי",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "💽",
+  "category": "ניטור",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Monitor.DiskGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 220,
+  "defaultHeight": 140,
+  "minWidth": 170,
+  "minHeight": 120,
+  "allowMultiple": false,
+  "permissions": [
+    "system.performance"
+  ]
+}

@@ -33,7 +33,6 @@ internal sealed class ControlPanelWindow : Window
     private readonly ContentControl _page = new();
     private readonly Dictionary<string, RadioButton> _nav = [];
     private string _current = "gadgets";
-    private bool _allowClose;
 
     private static ResourceDictionary? s_styles;
 
@@ -573,7 +572,6 @@ internal sealed class ControlPanelWindow : Window
     /// <summary>סגירה אמיתית (ביציאה מהתוכנה).</summary>
     public void CloseForExit()
     {
-        _allowClose = true;
         Close();
     }
 

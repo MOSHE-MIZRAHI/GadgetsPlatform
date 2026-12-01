@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- תבנית לתוסף DLL. שנו את השמות (MyGadget) לשם התוסף שלכם. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OutputType>Library</OutputType>
+    <RootNamespace>MyCompany.MyGadget</RootNamespace>
+    <AssemblyName>MyCompany.MyGadget</AssemblyName>
+    <!-- חובה: כך המארח מוצא את התלויות של התוסף -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      ה-SDK מגיע מהמארח בזמן ריצה, ולכן לא מעתיקים אותו (Private=false, ExcludeAssets=runtime).
+      מחוץ למאגר הקוד אפשר להפנות ישירות לקובץ: <Reference Include="Gadgets.Sdk" HintPath="path\to\Gadgets.Sdk.dll" Private="false" />
+    -->
+    <ProjectReference Include="..\..\src\Gadgets.Sdk\Gadgets.Sdk.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="manifest.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

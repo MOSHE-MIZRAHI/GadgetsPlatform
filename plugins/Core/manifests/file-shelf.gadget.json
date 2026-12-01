@@ -1,0 +1,21 @@
+{
+  "id": "file-shelf",
+  "name": "מדף קבצים",
+  "description": "גוררים קבצים לבועה, ואחר כך גוררים אותם החוצה ליעד",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "📥",
+  "category": "פרודוקטיביות",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Productivity.FileShelfGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 250,
+  "defaultHeight": 230,
+  "minWidth": 200,
+  "minHeight": 150,
+  "allowMultiple": true,
+  "permissions": [
+    "filesystem"
+  ]
+}

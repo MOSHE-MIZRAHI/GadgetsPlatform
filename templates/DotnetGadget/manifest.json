@@ -1,0 +1,19 @@
+{
+  "id": "my-counter",
+  "name": "מונה לחיצות",
+  "description": "תבנית: מונה שנשמר בין הפעלות",
+  "version": "1.0.0",
+  "author": "השם שלכם",
+  "icon": "🔢",
+  "category": "שלי",
+  "type": "dotnet",
+  "entry": "MyCompany.MyGadget.dll",
+  "className": "MyCompany.MyGadget.CounterGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 180,
+  "defaultHeight": 140,
+  "minWidth": 140,
+  "minHeight": 110,
+  "allowMultiple": true,
+  "permissions": []
+}

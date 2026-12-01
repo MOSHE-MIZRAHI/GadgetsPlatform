@@ -1,0 +1,19 @@
+{
+  "id": "scratchpad",
+  "name": "פתקית",
+  "description": "פתק מהיר בתוך הבועה, נשמר אוטומטית",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "📝",
+  "category": "פרודוקטיביות",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Productivity.ScratchpadGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 240,
+  "defaultHeight": 200,
+  "minWidth": 160,
+  "minHeight": 120,
+  "allowMultiple": true,
+  "permissions": []
+}

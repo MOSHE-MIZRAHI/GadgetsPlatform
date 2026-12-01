@@ -1,0 +1,19 @@
+{
+  "id": "my-web-gadget",
+  "name": "גאדג'ט HTML שלי",
+  "description": "תבנית לתוסף HTML/JS",
+  "version": "1.0.0",
+  "author": "השם שלכם",
+  "icon": "✨",
+  "category": "שלי",
+  "type": "web",
+  "entry": "index.html",
+  "sdkVersion": "1.0",
+  "defaultWidth": 200,
+  "defaultHeight": 130,
+  "allowMultiple": true,
+  "permissions": [],
+  "options": [
+    { "key": "showDate", "label": "הצגת תאריך", "default": true }
+  ]
+}

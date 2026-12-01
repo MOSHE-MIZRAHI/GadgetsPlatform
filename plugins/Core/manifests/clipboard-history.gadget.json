@@ -1,0 +1,21 @@
+{
+  "id": "clipboard-history",
+  "name": "היסטוריית לוח",
+  "description": "5 הטקסטים האחרונים שהועתקו, לחיצה מעתיקה שוב",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "📋",
+  "category": "פרודוקטיביות",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Productivity.ClipboardHistoryGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 260,
+  "defaultHeight": 230,
+  "minWidth": 220,
+  "minHeight": 160,
+  "allowMultiple": false,
+  "permissions": [
+    "clipboard"
+  ]
+}

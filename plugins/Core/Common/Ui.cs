@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Markup;
 using System.Windows.Media;
 using Gadgets.Sdk;
@@ -211,6 +212,35 @@ internal static class Ui
     public static T Reveal<T>(T el) where T : UIElement
     {
         BubbleUi.SetRevealOnActive(el, true);
+        return el;
+    }
+
+    /// <summary>תיבת טקסט בעיצוב הבועה (צבעי ערכת הנושא, בלי מסגרת כבדה).</summary>
+    public static TextBox Input(string text = "", bool multiline = false, bool ltr = false)
+    {
+        var tb = new TextBox
+        {
+            Text = text,
+            FontSize = 12.5,
+            Padding = new Thickness(6, 4, 6, 4),
+            BorderThickness = new Thickness(1),
+            AcceptsReturn = multiline,
+            TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
+            VerticalScrollBarVisibility = multiline ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled,
+            FlowDirection = ltr ? FlowDirection.LeftToRight : FlowDirection.RightToLeft,
+        };
+        tb.SetResourceReference(Control.ForegroundProperty, ThemeKeys.Text);
+        tb.SetResourceReference(TextBoxBase.CaretBrushProperty, ThemeKeys.Text);
+        tb.SetResourceReference(Control.BackgroundProperty, ThemeKeys.ControlFill);
+        tb.SetResourceReference(Control.BorderBrushProperty, ThemeKeys.Track);
+        tb.SetResourceReference(TextBoxBase.SelectionBrushProperty, ThemeKeys.Accent);
+        return tb;
+    }
+
+    /// <summary>מסמן שלחיצה על האלמנט לא תגרור את הבועה.</summary>
+    public static T NoDrag<T>(T el) where T : UIElement
+    {
+        BubbleUi.SetNoDrag(el, true);
         return el;
     }
 
