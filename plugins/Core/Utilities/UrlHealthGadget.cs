@@ -58,7 +58,7 @@ public sealed class UrlHealthGadget : GadgetBase
         root.Children.Add(_editor);
 
         _list = new StackPanel();
-        root.Children.Add(new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        root.Children.Add(new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly });
 
         if (!Context.HasPermission(GadgetPermissions.Network))
         {

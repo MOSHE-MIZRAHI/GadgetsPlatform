@@ -52,7 +52,7 @@ public sealed class FileShelfGadget : GadgetBase
         root.Children.Add(head);
 
         _list = new StackPanel();
-        var scroll = new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var scroll = new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly };
         _drop = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1.5), Child = scroll, Padding = new Thickness(4) };
         _drop.BorderBrush = Brushes.Transparent;
         _drop.Background = Brushes.Transparent; // כדי שאפשר יהיה לשחרר קבצים גם על שטח ריק

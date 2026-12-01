@@ -83,7 +83,10 @@ internal sealed class ControlPanelWindow : Window
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = _page,
             Padding = new Thickness(28, 22, 28, 22),
+            PanningMode = PanningMode.VerticalOnly, // גלילה באצבע במסך מגע
         };
+        // בלי "קפיצה" של כל החלון כשמגיעים לסוף הגלילה במגע
+        ManipulationBoundaryFeedback += (_, e) => e.Handled = true;
         Grid.SetColumn(scroll, 1);
         root.Children.Add(scroll);
         _root = root;

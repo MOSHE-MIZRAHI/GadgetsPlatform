@@ -75,7 +75,7 @@
                 CornerRadius="{StaticResource BubbleRadius}"
                 Background="{DynamicResource PanelFill}"
                 Padding="14,12">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
                 <StackPanel>
                     <Grid Margin="0,0,0,8">
                         <!-- ב-RTL "Right" הוא הצד השמאלי במסך: הכותרת מימין, כפתור הסגירה משמאל -->

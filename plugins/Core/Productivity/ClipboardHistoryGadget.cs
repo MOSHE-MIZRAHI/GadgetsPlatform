@@ -75,7 +75,7 @@ public sealed class ClipboardHistoryGadget : GadgetBase, IHasGadgetOptions
         root.Children.Add(_search);
 
         _list = new StackPanel();
-        root.Children.Add(Ui.NoDrag(new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }));
+        root.Children.Add(Ui.NoDrag(new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly }));
 
         if (!Context.HasPermission(GadgetPermissions.Clipboard))
         {

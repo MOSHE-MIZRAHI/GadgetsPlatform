@@ -64,6 +64,8 @@ public partial class BubbleWindow : Window
     private Point _pressScreen;
     private RECT _startRect;
     private TouchDevice? _touch;
+    private RECT? _beforeSettings;
+    private bool _movedWhileSettingsOpen;
 
     // שכבת שולחן עבודה במצב BottomMost
     private bool _forceBottom;
@@ -144,6 +146,7 @@ public partial class BubbleWindow : Window
             _touchIdleTimer.Start();
         };
         TouchDown += OnTouchDown;
+        ManipulationBoundaryFeedback += (_, e) => e.Handled = true; // הבועה לא "קופצת" בסוף גלילה במגע
         TouchMove += OnTouchMove;
         TouchUp += OnTouchUp;
         LostTouchCapture += (_, e) => { if (e.TouchDevice == _touch) EndPress(save: true); };
@@ -581,6 +584,9 @@ public partial class BubbleWindow : Window
         {
             if (d is ButtonBase or TextBoxBase or PasswordBox or Slider or ScrollBar or Thumb or ComboBox)
                 return true;
+            // אזור שנגלל באצבע: הגרירה גוללת את התוכן ולא מזיזה את הבועה
+            if (d is ScrollViewer { PanningMode: not PanningMode.None } sv && sv.ScrollableHeight > 0)
+                return true;
             if (BubbleUi.GetNoDrag(d)) return true;
             if (d.GetType().Name.StartsWith("WebView2", StringComparison.Ordinal)) return true;
         }
@@ -660,7 +666,11 @@ public partial class BubbleWindow : Window
         _dragging = false;
         _touch = null;
         if (IsMouseCaptured) ReleaseMouseCapture();
-        if (save && wasDragging) SavePosition();
+        if (save && wasDragging)
+        {
+            SavePosition();
+            if (_settingsOpen) _movedWhileSettingsOpen = true; // המשתמש הזיז בכוונה: לא מחזירים
+        }
     }
 
     /// <summary>הצמדה עדינה לקצות אזור העבודה של המסך ולבועות אחרות (בפיקסלים פיזיים).</summary>
@@ -730,6 +740,9 @@ public partial class BubbleWindow : Window
         // אם הבועה קטנה מדי ללוח, מגדילים אותה זמנית ומחזירים בסגירה
         SizeSlider.Value = Math.Round(CurrentScale * 100);
         SizeValue.Text = $"{SizeSlider.Value:0}%";
+        // זוכרים איפה הבועה הייתה, כדי להחזיר אותה בדיוק לשם בסגירת ההגדרות
+        _beforeSettings = PixelRect;
+        _movedWhileSettingsOpen = false;
         if (Width < SettingsMinWidth || Height < SettingsMinHeight)
         {
             Width = Math.Max(Width, SettingsMinWidth);
@@ -753,7 +766,11 @@ public partial class BubbleWindow : Window
         GearButton.Visibility = Visibility.Visible;
         ResizeGrip.Visibility = Visibility.Visible;
         ApplySize();
-        Dispatcher.BeginInvoke(KeepOnScreen, DispatcherPriority.Background);
+        if (_beforeSettings is RECT r && !_movedWhileSettingsOpen)
+            Dispatcher.BeginInvoke(() => { MoveToPx(r.Left, r.Top); KeepOnScreen(); }, DispatcherPriority.Background);
+        else
+            Dispatcher.BeginInvoke(KeepOnScreen, DispatcherPriority.Background);
+        _beforeSettings = null;
         if (!IsMouseOver) { _leaveTimer.Stop(); _leaveTimer.Start(); }
     }
 
