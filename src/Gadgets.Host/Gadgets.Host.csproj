@@ -6,6 +6,8 @@
     <AssemblyName>Gadgets</AssemblyName>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- הלוגו "בועה ומד": אייקון קובץ ה-EXE -->
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NeutralLanguage>he-IL</NeutralLanguage>
     <!-- נמנעים מהתנגשות שמות בין WinForms ל-WPF ב-using גלובלי -->
@@ -61,6 +63,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Resources\app.ico" LogicalName="Gadgets.AppIcon.ico" />
     <EmbeddedResource Update="Resources\Strings.resx">
       <LogicalName>Gadgets.Host.Resources.Strings.resources</LogicalName>
     </EmbeddedResource>

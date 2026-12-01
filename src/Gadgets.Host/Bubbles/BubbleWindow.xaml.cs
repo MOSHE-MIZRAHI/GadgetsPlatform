@@ -162,7 +162,13 @@ public partial class BubbleWindow : Window
         ex = (ex | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW;
         SetWindowLongPtr(Hwnd, GWL_EXSTYLE, new IntPtr(ex));
 
-        HwndSource.FromHwnd(Hwnd)?.AddHook(WndProc);
+        var source = HwndSource.FromHwnd(Hwnd);
+        source?.AddHook(WndProc);
+
+        // מצב חיסכון בזיכרון: ציור בתוכנה לכל בועה, חוץ מגאדג'טי HTML.
+        // WebView2 מצויר דרך Direct3D ונשאר ריק בציור תוכנה, לכן הבועות שלו מקבלות האצת חומרה.
+        if (_mgr.Settings.LowMemoryRendering && Plugin?.IsWeb != true && source?.CompositionTarget is { } target)
+            target.RenderMode = RenderMode.SoftwareOnly;
 
         GlassEffect.Apply(Hwnd, _mgr.Settings.Glass);
         RestorePosition();

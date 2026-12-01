@@ -41,6 +41,7 @@ internal sealed class ControlPanelWindow : Window
         _mgr = mgr;
         _tray = tray;
         Title = Loc.Get("Panel_Title") + " · " + Loc.Get("AppName");
+        Icon = AppIcon.Image;
         Width = 900;
         Height = 620;
         MinWidth = 700;
@@ -60,7 +61,12 @@ internal sealed class ControlPanelWindow : Window
         var side = new Border { Padding = new Thickness(14, 20, 14, 14) };
         side.SetResourceReference(Border.BackgroundProperty, "CardFill");
         var nav = new StackPanel();
-        var logo = new TextBlock { Text = Loc.Get("AppName"), FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(6, 0, 6, 18), TextWrapping = TextWrapping.Wrap };
+        var logo = new DockPanel { Margin = new Thickness(6, 0, 6, 18) };
+        var logoImg = new Image { Source = AppIcon.Image, Width = 34, Height = 34, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+        RenderOptions.SetBitmapScalingMode(logoImg, BitmapScalingMode.HighQuality);
+        DockPanel.SetDock(logoImg, Dock.Left); // ב-RTL: Left = ימין
+        logo.Children.Add(logoImg);
+        logo.Children.Add(new TextBlock { Text = Loc.Get("AppName"), FontSize = 17, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
         nav.Children.Add(logo);
         AddNav(nav, "gadgets", "", "Panel_NavGadgets");
         AddNav(nav, "themes", "", "Panel_NavThemes");
@@ -81,7 +87,12 @@ internal sealed class ControlPanelWindow : Window
 
         _mgr.BubblesChanged += OnBubblesChanged;
         ThemeManager.Changed += OnThemeChanged;
-        SourceInitialized += (_, _) => ApplyTitleBarTheme();
+        SourceInitialized += (_, _) =>
+        {
+            ApplyTitleBarTheme();
+            if (_mgr.Settings.LowMemoryRendering && PresentationSource.FromVisual(this) is HwndSource src && src.CompositionTarget is { } target)
+                target.RenderMode = RenderMode.SoftwareOnly; // חיסכון בזיכרון
+        };
         Navigate("gadgets");
     }
 
@@ -416,6 +427,9 @@ internal sealed class ControlPanelWindow : Window
         page.Children.Add(PageHeader("Panel_AboutTitle", null));
 
         var info = new StackPanel();
+        var big = new Image { Source = AppIcon.Image, Width = 72, Height = 72, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 10) };
+        RenderOptions.SetBitmapScalingMode(big, BitmapScalingMode.HighQuality);
+        info.Children.Add(big);
         info.Children.Add(new TextBlock { Text = Loc.Get("AppName"), FontSize = 20, FontWeight = FontWeights.SemiBold });
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
         info.Children.Add(new TextBlock { Text = Loc.Format("Panel_Version", $"{ver?.Major}.{ver?.Minor}.{ver?.Build}"), Foreground = Subtle(), Margin = new Thickness(0, 4, 0, 0) });

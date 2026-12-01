@@ -53,9 +53,8 @@ public partial class App : Application
         _store.Load();
         Themes.ThemeManager.Apply(_store.Current.Theme);
 
-        // ציור בתוכנה: בלי התקן Direct3D, חוסך עשרות מגה של זיכרון (חייב לפני יצירת החלון הראשון)
-        if (_store.Current.LowMemoryRendering)
-            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+        // מצב חיסכון בזיכרון: כל בועה (חוץ מ-HTML) ולוח הבקרה מצוירים בתוכנה, ראו BubbleWindow.OnSourceInitialized.
+        // לא קובעים זאת לכל התהליך, כי אז גאדג'טי HTML (WebView2) נשארים ריקים.
 
         BuiltInPlugins.Prepare();
         var catalog = new PluginCatalog();

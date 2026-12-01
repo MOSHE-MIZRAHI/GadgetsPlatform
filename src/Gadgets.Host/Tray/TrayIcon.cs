@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -196,27 +195,11 @@ internal sealed class TrayIcon : IDisposable
         if (File.Exists(path)) Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
 
-    /// <summary>מצייר אייקון פשוט (בועת זכוכית) בקוד, כדי לא להיות תלויים בקובץ ico.</summary>
+    /// <summary>הלוגו של התוכנה (Resources/app.ico, מוטמע ב-EXE), בגודל המתאים למגש לפי ה-DPI.</summary>
     private static Icon CreateIcon()
     {
-        using var bmp = new Bitmap(32, 32);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.Transparent);
-            using var fill = new LinearGradientBrush(new Rectangle(2, 2, 28, 28),
-                Color.FromArgb(255, 110, 198, 255), Color.FromArgb(255, 40, 90, 170), 45f);
-            g.FillEllipse(fill, 2, 2, 28, 28);
-            using var shine = new SolidBrush(Color.FromArgb(150, 255, 255, 255));
-            g.FillEllipse(shine, 8, 6, 12, 7);
-            using var pen = new Pen(Color.FromArgb(220, 255, 255, 255), 1.5f);
-            g.DrawEllipse(pen, 2, 2, 28, 28);
-        }
-        var h = bmp.GetHicon();
-        // משכפלים כדי שאפשר יהיה לשחרר את ה-handle המקורי
-        var icon = (Icon)Icon.FromHandle(h).Clone();
-        NativeMethods.DestroyIcon(h);
-        return icon;
+        using var stream = AppIcon.OpenStream();
+        return new Icon(stream, SystemInformation.SmallIconSize);
     }
 
     public void Dispose()
