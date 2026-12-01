@@ -11,7 +11,7 @@
         UseLayoutRounding="True"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource UiFont}"
-        Foreground="{StaticResource TextBrush}"
+        Foreground="{DynamicResource TextBrush}"
         Title="Gadget Bubble"
         Width="200" Height="200">
 
@@ -20,18 +20,18 @@
 
         <Border x:Name="GlassLayer"
                 CornerRadius="{StaticResource BubbleRadius}"
-                Background="{StaticResource GlassFill}"
-                BorderBrush="{StaticResource GlassBorderIdle}"
+                Background="{DynamicResource GlassFill}"
+                BorderBrush="{DynamicResource GlassBorderIdle}"
                 BorderThickness="1" />
 
         <Border CornerRadius="{StaticResource BubbleRadius}"
-                Background="{StaticResource GlassSheen}"
+                Background="{DynamicResource GlassSheen}"
                 Margin="1"
                 IsHitTestVisible="False" />
 
         <Border x:Name="GlowLayer"
                 CornerRadius="{StaticResource BubbleRadius}"
-                BorderBrush="{StaticResource GlassBorderGlow}"
+                BorderBrush="{DynamicResource GlassBorderGlow}"
                 BorderThickness="1.3"
                 Opacity="0"
                 IsHitTestVisible="False" />
@@ -49,11 +49,31 @@
                 IsHitTestVisible="False"
                 Click="GearButton_Click" />
 
+        <!-- ידית שינוי גודל בפינה הימנית-התחתונה (ב-RTL, "Left" הוא ימין במסך). מופיעה בהתעוררות -->
+        <Thumb x:Name="ResizeGrip"
+               Width="18" Height="18" Margin="5"
+               HorizontalAlignment="Left" VerticalAlignment="Bottom"
+               FlowDirection="LeftToRight"
+               Cursor="SizeNWSE"
+               Opacity="0" IsHitTestVisible="False"
+               ToolTip="{loc:Loc Bubble_ResizeHint}"
+               DragDelta="ResizeGrip_DragDelta" DragCompleted="ResizeGrip_DragCompleted">
+            <Thumb.Template>
+                <ControlTemplate TargetType="Thumb">
+                    <Grid Background="Transparent">
+                        <Path Data="M 15,4 L 4,15 M 15,9 L 9,15 M 15,14 L 14,15"
+                              Stroke="{DynamicResource SubtleTextBrush}" StrokeThickness="1.6"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Grid>
+                </ControlTemplate>
+            </Thumb.Template>
+        </Thumb>
+
         <!-- לוח ההגדרות של הבועה: נפתח בתוך הבועה עצמה -->
         <Border x:Name="SettingsPanel"
                 Visibility="Collapsed"
                 CornerRadius="{StaticResource BubbleRadius}"
-                Background="{StaticResource PanelFill}"
+                Background="{DynamicResource PanelFill}"
                 Padding="14,12">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
@@ -69,12 +89,22 @@
                     <DockPanel Margin="0,2,0,0">
                         <TextBlock x:Name="OpacityValue" DockPanel.Dock="Right" FontSize="11.5"
                                    FlowDirection="LeftToRight"
-                                   Foreground="{StaticResource SubtleTextBrush}" />
+                                   Foreground="{DynamicResource SubtleTextBrush}" />
                         <TextBlock Text="{loc:Loc Bubble_IdleOpacity}" FontSize="12" />
                     </DockPanel>
                     <Slider x:Name="OpacitySlider" Style="{StaticResource BubbleSlider}"
                             Minimum="20" Maximum="100" SmallChange="5" LargeChange="10"
                             Margin="0,2,0,8" ValueChanged="OpacitySlider_ValueChanged" />
+
+                    <DockPanel>
+                        <TextBlock x:Name="SizeValue" DockPanel.Dock="Right" FontSize="11.5"
+                                   FlowDirection="LeftToRight"
+                                   Foreground="{DynamicResource SubtleTextBrush}" />
+                        <TextBlock Text="{loc:Loc Bubble_Size}" FontSize="12" />
+                    </DockPanel>
+                    <Slider x:Name="SizeSlider" Style="{StaticResource BubbleSlider}"
+                            Minimum="60" Maximum="250" SmallChange="5" LargeChange="10"
+                            Margin="0,2,0,8" ValueChanged="SizeSlider_ValueChanged" />
 
                     <TextBlock Text="{loc:Loc Bubble_Layer}" FontSize="12" Margin="0,0,0,4" />
                     <UniformGrid Columns="2" Margin="0,0,0,10">
@@ -92,10 +122,10 @@
                               Checked="LockToggle_Changed" Unchecked="LockToggle_Changed" />
 
                     <TextBlock x:Name="PermissionsText" FontSize="10.5" TextWrapping="Wrap"
-                               Foreground="{StaticResource SubtleTextBrush}" Margin="0,0,0,8" />
+                               Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,0,8" />
 
                     <Button x:Name="RemoveButton" Style="{StaticResource BubbleButton}"
-                            Content="{loc:Loc Bubble_Remove}" Foreground="{StaticResource DangerBrush}"
+                            Content="{loc:Loc Bubble_Remove}" Foreground="{DynamicResource DangerBrush}"
                             Click="RemoveButton_Click" />
                 </StackPanel>
             </ScrollViewer>
@@ -105,14 +135,14 @@
         <Border x:Name="ErrorPanel"
                 Visibility="Collapsed"
                 CornerRadius="{StaticResource BubbleRadius}"
-                Background="{StaticResource PanelFill}"
+                Background="{DynamicResource PanelFill}"
                 Padding="12">
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="⚠" FontSize="22" HorizontalAlignment="Center" Foreground="{StaticResource DangerBrush}" />
+                <TextBlock Text="⚠" FontSize="22" HorizontalAlignment="Center" Foreground="{DynamicResource DangerBrush}" />
                 <TextBlock x:Name="ErrorTitle" FontSize="12.5" FontWeight="SemiBold" TextAlignment="Center"
                            TextWrapping="Wrap" Margin="0,4,0,2" />
                 <TextBlock x:Name="ErrorDetails" FontSize="10.5" TextAlignment="Center" TextWrapping="Wrap"
-                           Foreground="{StaticResource SubtleTextBrush}" MaxHeight="60" TextTrimming="CharacterEllipsis" />
+                           Foreground="{DynamicResource SubtleTextBrush}" MaxHeight="60" TextTrimming="CharacterEllipsis" />
                 <Button Style="{StaticResource BubbleButton}" Content="{loc:Loc Bubble_Restart}"
                         HorizontalAlignment="Center" Margin="0,8,0,0" Click="RestartGadget_Click" />
             </StackPanel>

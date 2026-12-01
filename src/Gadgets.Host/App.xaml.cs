@@ -51,6 +51,7 @@ public partial class App : Application
 
         _store = new SettingsStore();
         _store.Load();
+        Themes.ThemeManager.Apply(_store.Current.Theme);
 
         var catalog = new PluginCatalog();
         catalog.Scan();
@@ -76,6 +77,7 @@ public partial class App : Application
             if (_store.Current.Bubbles.Count == 0) _manager.AddGadget("system-monitor");
             _store.RequestSave();
             _tray.ShowBalloon(Loc.Get("Tray_Running"));
+            _tray.ShowPanel("gadgets"); // בהפעלה הראשונה מציגים את לוח הבקרה
         }
 
         if (catalog.Errors.Count > 0)

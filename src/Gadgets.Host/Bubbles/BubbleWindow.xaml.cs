@@ -29,8 +29,9 @@ public partial class BubbleWindow : Window
 {
     // ---------- קבועים ----------
     private const double SettingsMinWidth = 236;
-    private const double SettingsMinHeight = 320;
+    private const double SettingsMinHeight = 380;
     private const int DragThresholdPx = 5;
+    internal const double MinScale = 0.6, MaxScale = 2.5;
     private static readonly TimeSpan WakeDuration = TimeSpan.FromMilliseconds(180);
     private static readonly TimeSpan SleepDuration = TimeSpan.FromMilliseconds(450);
     private const int WM_MOUSEACTIVATE = 0x0021;
@@ -53,7 +54,7 @@ public partial class BubbleWindow : Window
 
     public bool IsBubbleActive { get; private set; }
     private bool _settingsOpen;
-    private Size? _sizeBeforeSettings;
+    private double _baseWidth, _baseHeight; // גודל "טבעי" לפני קנה מידה
     private bool _uiInit;
     private bool _allowClose;
     private bool _crashed;
@@ -83,8 +84,9 @@ public partial class BubbleWindow : Window
         InitializeComponent();
 
         var m = plugin?.Manifest;
-        Width = state.Width ?? m?.DefaultWidth ?? 200;
-        Height = state.Height ?? m?.DefaultHeight ?? 200;
+        _baseWidth = state.Width ?? m?.DefaultWidth ?? 200;
+        _baseHeight = state.Height ?? m?.DefaultHeight ?? 200;
+        ApplySize();
         Opacity = Math.Clamp(state.IdleOpacity, 0.2, 1.0);
         Title = m?.Name ?? state.GadgetId;
 
@@ -135,7 +137,12 @@ public partial class BubbleWindow : Window
         MouseRightButtonUp += OnRightClick;
 
         PreviewTouchDown += (_, _) => { _touchIdleTimer.Stop(); Wake(); };
-        PreviewTouchUp += (_, _) => { _touchIdleTimer.Stop(); _touchIdleTimer.Start(); };
+        PreviewTouchUp += (_, _) =>
+        {
+            _touchIdleTimer.Stop();
+            _touchIdleTimer.Interval = TimeSpan.FromSeconds(Math.Max(1, _mgr.Settings.TouchIdleSeconds));
+            _touchIdleTimer.Start();
+        };
         TouchDown += OnTouchDown;
         TouchMove += OnTouchMove;
         TouchUp += OnTouchUp;
@@ -229,12 +236,9 @@ public partial class BubbleWindow : Window
             return;
         }
 
-        // מיקום ברירת מחדל: בצד ימין של המסך הראשי, במדרגות כדי שבועות חדשות לא יסתירו זו את זו
-        var wa = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
-        var i = _mgr.NextCascadeIndex();
-        var nx = wa.Right - w - 40 - (i / 6) * (w + 20);
-        var ny = wa.Top + 40 + (i % 6) * 40;
-        MoveToPx(Math.Max(wa.Left, nx), Math.Min(ny, wa.Bottom - h));
+        // מיקום ברירת מחדל: המקום הפנוי הראשון, מימין למעלה, שלא חופף לבועה אחרת
+        var (nx, ny) = _mgr.FindFreeSpot(this, w, h);
+        MoveToPx(nx, ny);
         SavePosition();
     }
 
@@ -261,7 +265,7 @@ public partial class BubbleWindow : Window
     }
 
     /// <summary>מלבן הבועה בפיקסלים פיזיים (לחישובי הצמדה של בועות אחרות).</summary>
-    internal RECT? PixelRect => Hwnd != IntPtr.Zero && IsVisible && GetWindowRect(Hwnd, out var r) ? r : null;
+    internal RECT? PixelRect => Hwnd != IntPtr.Zero && GetWindowRect(Hwnd, out var r) ? r : null;
 
     /// <summary>אם הבועה בורחת מגבולות המסך (למשל אחרי הגדלה), מזיזים אותה פנימה.</summary>
     private void KeepOnScreen()
@@ -407,16 +411,56 @@ public partial class BubbleWindow : Window
         catch (Exception ex) { HandleCrash(ex); }
     }
 
+    /// <summary>הגאדג'ט ביקש גודל בסיס חדש (RequestSize).</summary>
     private void ResizeBubble(double w, double h)
     {
-        if (_settingsOpen) { _sizeBeforeSettings = new Size(w, h); return; }
-        Width = w;
-        Height = h;
+        _baseWidth = w;
+        _baseHeight = h;
         State.Width = w;
         State.Height = h;
         _mgr.Store.RequestSave();
+        if (_settingsOpen) return; // יוחל בסגירת הלוח
+        ApplySize();
         Dispatcher.BeginInvoke(KeepOnScreen, DispatcherPriority.Background);
     }
+
+    private double CurrentScale => Math.Clamp(State.Scale <= 0 ? 1 : State.Scale, MinScale, MaxScale);
+
+    /// <summary>
+    /// גודל החלון = גודל בסיס × קנה מידה. תוכן הגאדג'ט מוגדל באותו יחס (LayoutTransform),
+    /// כך שכל גאדג'ט נראה נכון בכל גודל בלי שיצטרך לטפל בזה בעצמו.
+    /// </summary>
+    private void ApplySize()
+    {
+        var sc = CurrentScale;
+        Width = _baseWidth * sc;
+        Height = _baseHeight * sc;
+        GadgetHost.LayoutTransform = Math.Abs(sc - 1) < 0.001 ? Transform.Identity : new ScaleTransform(sc, sc);
+    }
+
+    /// <summary>שינוי קנה מידה (מהידית או מהמחוון). save=false בזמן גרירה.</summary>
+    internal void SetScale(double scale, bool save)
+    {
+        State.Scale = Math.Round(Math.Clamp(scale, MinScale, MaxScale), 3);
+        if (!_settingsOpen) ApplySize();
+        if (save)
+        {
+            _mgr.Store.RequestSave();
+            Dispatcher.BeginInvoke(KeepOnScreen, DispatcherPriority.Background);
+        }
+    }
+
+    // ---------- ידית שינוי גודל ----------
+    private void ResizeGrip_DragDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (State.Locked) return;
+        // הידית בפינה הימנית-תחתונה: גוררים החוצה כדי להגדיל, שומרים על יחס
+        var byW = (Width + e.HorizontalChange) / _baseWidth;
+        var byH = (Height + e.VerticalChange) / _baseHeight;
+        SetScale(Math.Max(byW, byH), save: false);
+    }
+
+    private void ResizeGrip_DragCompleted(object sender, DragCompletedEventArgs e) => SetScale(State.Scale, save: true);
 
     // =====================================================================
     // התעוררות ומנוחה
@@ -444,8 +488,26 @@ public partial class BubbleWindow : Window
         Animate(GlowLayer, OpacityProperty, 1.0, WakeDuration);
         Animate(GearButton, OpacityProperty, 1.0, WakeDuration);
         GearButton.IsHitTestVisible = true;
+        if (!State.Locked)
+        {
+            Animate(ResizeGrip, OpacityProperty, 1.0, WakeDuration);
+            ResizeGrip.IsHitTestVisible = true;
+        }
         SetRevealed(true, animate: true);
         SafeGadgetCall(g => g.OnActivated());
+    }
+
+    /// <summary>מעיר את הבועה לשנייה וחצי (כדי להראות איפה היא, למשל מלוח הבקרה).</summary>
+    internal void Flash()
+    {
+        Wake();
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        t.Tick += (_, _) =>
+        {
+            t.Stop();
+            if (!IsMouseOver && !_settingsOpen && !_pressing) Sleep();
+        };
+        t.Start();
     }
 
     internal void Sleep()
@@ -456,6 +518,8 @@ public partial class BubbleWindow : Window
         Animate(GlowLayer, OpacityProperty, 0.0, SleepDuration);
         Animate(GearButton, OpacityProperty, 0.0, SleepDuration);
         GearButton.IsHitTestVisible = false;
+        Animate(ResizeGrip, OpacityProperty, 0.0, SleepDuration);
+        ResizeGrip.IsHitTestVisible = false;
         SetRevealed(false, animate: true);
         SafeGadgetCall(g => g.OnDeactivated());
     }
@@ -658,15 +722,17 @@ public partial class BubbleWindow : Window
         _uiInit = false;
 
         // אם הבועה קטנה מדי ללוח, מגדילים אותה זמנית ומחזירים בסגירה
+        SizeSlider.Value = Math.Round(CurrentScale * 100);
+        SizeValue.Text = $"{SizeSlider.Value:0}%";
         if (Width < SettingsMinWidth || Height < SettingsMinHeight)
         {
-            _sizeBeforeSettings = new Size(Width, Height);
             Width = Math.Max(Width, SettingsMinWidth);
             Height = Math.Max(Height, SettingsMinHeight);
             Dispatcher.BeginInvoke(KeepOnScreen, DispatcherPriority.Background);
         }
 
         GearButton.Visibility = Visibility.Collapsed;
+        ResizeGrip.Visibility = Visibility.Collapsed;
         GadgetHost.Visibility = Visibility.Hidden; // שהתוכן לא ייראה מבעד ללוח
         SettingsPanel.Visibility = Visibility.Visible;
     }
@@ -679,12 +745,9 @@ public partial class BubbleWindow : Window
         SettingsPanel.Visibility = Visibility.Collapsed;
         GadgetHost.Visibility = Visibility.Visible;
         GearButton.Visibility = Visibility.Visible;
-        if (_sizeBeforeSettings is Size s)
-        {
-            Width = s.Width;
-            Height = s.Height;
-            _sizeBeforeSettings = null;
-        }
+        ResizeGrip.Visibility = Visibility.Visible;
+        ApplySize();
+        Dispatcher.BeginInvoke(KeepOnScreen, DispatcherPriority.Background);
         if (!IsMouseOver) { _leaveTimer.Stop(); _leaveTimer.Start(); }
     }
 
@@ -749,6 +812,15 @@ public partial class BubbleWindow : Window
         State.Layer = LayerTopMost.IsChecked == true ? BubbleLayer.TopMost : BubbleLayer.Desktop;
         ApplyLayer();
         _mgr.Store.RequestSave();
+    }
+
+    private void SizeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (SizeValue is null) return;
+        SizeValue.Text = $"{e.NewValue:0}%";
+        if (_uiInit) return;
+        // הלוח פתוח, אז הגודל יוחל בסגירה; שומרים כבר עכשיו
+        SetScale(e.NewValue / 100.0, save: true);
     }
 
     private void LockToggle_Changed(object sender, RoutedEventArgs e)

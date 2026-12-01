@@ -29,6 +29,7 @@ namespace Gadgets.Host.Plugins;
 ///   gadget.onActivated(callback) / gadget.onDeactivated(callback)
 ///   gadget.onOptionChanged((key, value) => ...)  // מתגים מ-"options" ב-manifest
 ///   gadget.instanceId, gadget.manifest
+/// וצבעי ערכת הנושא כמשתני CSS: var(--gadget-text), var(--gadget-subtle), var(--gadget-accent), var(--gadget-track)
 /// </summary>
 internal sealed class WebGadget : IGadget, IHasGadgetOptions
 {
@@ -100,6 +101,10 @@ internal sealed class WebGadget : IGadget, IHasGadgetOptions
             await core.AddScriptToExecuteOnDocumentCreatedAsync(BuildBridgeScript());
             core.WebMessageReceived += OnWebMessage;
 
+            // צבעי ערכת הנושא כמשתני CSS: --gadget-text, --gadget-subtle, --gadget-accent, --gadget-track
+            core.NavigationCompleted += (_, _) => PushTheme(Themes.ThemeManager.Current);
+            Themes.ThemeManager.Changed += PushTheme;
+
             core.Navigate($"https://{VirtualHost}/{_ctx.Manifest.Entry.Replace('\\', '/')}");
             _ready = true;
         }
@@ -112,6 +117,20 @@ internal sealed class WebGadget : IGadget, IHasGadgetOptions
             _ctx?.Log.Error("אתחול WebView2 נכשל", ex);
             ShowError(root, ex.Message);
         }
+    }
+
+    private void PushTheme(Themes.Theme t)
+    {
+        var core = _web?.CoreWebView2;
+        if (core is null) return;
+        var css = Themes.ThemeManager.Css;
+        var js = "(() => { const s = document.documentElement.style;" +
+                 $"s.setProperty('--gadget-text','{css(t.Text)}');" +
+                 $"s.setProperty('--gadget-subtle','{css(t.Subtle)}');" +
+                 $"s.setProperty('--gadget-accent','{css(t.Accent)}');" +
+                 $"s.setProperty('--gadget-track','{css(t.Track)}');" +
+                 $"s.setProperty('--gadget-control','{css(t.Control)}'); }})();";
+        _ = core.ExecuteScriptAsync(js);
     }
 
     private static void ShowError(Grid root, string text)
@@ -213,6 +232,7 @@ internal sealed class WebGadget : IGadget, IHasGadgetOptions
 
     public void Dispose()
     {
+        Themes.ThemeManager.Changed -= PushTheme;
         _web?.Dispose();
         _web = null;
     }

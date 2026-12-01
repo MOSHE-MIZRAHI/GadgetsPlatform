@@ -24,6 +24,14 @@ internal sealed class TrayIcon : IDisposable
     private readonly BubbleManager _mgr;
     private readonly Action _exit;
     private readonly Icon _appIcon;
+    private Panel.ControlPanelWindow? _panel;
+
+    /// <summary>פותח את לוח הבקרה (יוצר אותו בפעם הראשונה).</summary>
+    public void ShowPanel(string? page = null)
+    {
+        _panel ??= new Panel.ControlPanelWindow(_mgr, this);
+        _panel.ShowAndFocus(page);
+    }
 
     public TrayIcon(BubbleManager manager, Action exit)
     {
@@ -46,8 +54,8 @@ internal sealed class TrayIcon : IDisposable
             ContextMenuStrip = _menu,
             Visible = true,
         };
-        // לחיצה שמאלית: הצגה/הסתרה של כל הבועות
-        _icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) _mgr.ToggleAll(); };
+        // לחיצה שמאלית: לוח הבקרה. (הצגה/הסתרה של כל הבועות: בתפריט או Ctrl+Alt+G)
+        _icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowPanel(); };
     }
 
     public void ShowBalloon(string text, ToolTipIcon kind = ToolTipIcon.Info) =>
@@ -56,6 +64,11 @@ internal sealed class TrayIcon : IDisposable
     private void BuildMenu()
     {
         _menu.Items.Clear();
+
+        var panel = new ToolStripMenuItem(Loc.Get("Tray_OpenPanel"), null, (_, _) => ShowPanel());
+        panel.Font = new Font(_menu.Font, System.Drawing.FontStyle.Bold);
+        _menu.Items.Add(panel);
+        _menu.Items.Add(new ToolStripSeparator());
 
         // --- הוספת גאדג'ט, מקובץ לפי קטגוריה ---
         var add = new ToolStripMenuItem(Loc.Get("Tray_AddGadget"));
@@ -131,7 +144,7 @@ internal sealed class TrayIcon : IDisposable
             _mgr.Catalog.Errors.Count > 0 ? ToolTipIcon.Warning : ToolTipIcon.Info);
     }
 
-    private void ExportSettings()
+    internal void ExportSettings()
     {
         using var dlg = new SaveFileDialog
         {
@@ -151,7 +164,7 @@ internal sealed class TrayIcon : IDisposable
         }
     }
 
-    private void ImportSettings()
+    internal void ImportSettings()
     {
         using var dlg = new OpenFileDialog { Filter = Loc.Get("Dialog_JsonFilter") };
         if (dlg.ShowDialog() != DialogResult.OK) return;
@@ -203,6 +216,7 @@ internal sealed class TrayIcon : IDisposable
 
     public void Dispose()
     {
+        _panel?.CloseForExit();
         _icon.Visible = false;
         _icon.Dispose();
         _menu.Dispose();

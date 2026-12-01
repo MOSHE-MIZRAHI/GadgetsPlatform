@@ -31,6 +31,9 @@ public sealed class BubbleState
     public double? Width { get; set; }
     public double? Height { get; set; }
 
+    /// <summary>קנה מידה של הבועה (שינוי גודל אחיד), 0.6 עד 2.5.</summary>
+    public double Scale { get; set; } = 1.0;
+
     /// <summary>שקיפות במנוחה, 0.2 עד 1.0.</summary>
     public double IdleOpacity { get; set; } = 0.6;
 
@@ -62,6 +65,9 @@ public sealed class AppSettings
 
     /// <summary>שניות עד שבועה חוזרת למנוחה אחרי מגע (במסך מגע אין "יציאת עכבר").</summary>
     public double TouchIdleSeconds { get; set; } = 4;
+
+    /// <summary>מזהה ערכת הנושא של כל הבועות. ראו ThemeManager.</summary>
+    public string Theme { get; set; } = "dark";
 
     /// <summary>האם זו ההפעלה הראשונה (כדי לפתוח גאדג'ט דוגמה).</summary>
     public bool FirstRunDone { get; set; }

@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <style>
   /* רקע שקוף: הזכוכית של הבועה נראית מאחור */
-  html, body { margin: 0; height: 100%; background: transparent; color: #fff;
+  /* הצבעים מגיעים מערכת הנושא של הבועות (המארח מעדכן את המשתנים) */
+  html, body { margin: 0; height: 100%; background: transparent; color: var(--gadget-text, #fff);
                font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; user-select: none; }
   body { display: flex; flex-direction: column; align-items: center; justify-content: center; }
   #time { font-size: 38px; font-weight: 600; letter-spacing: 1px; direction: ltr; }
-  #date { font-size: 13px; opacity: .75; margin-top: 2px; }
+  #date { font-size: 13px; color: var(--gadget-subtle, rgba(255,255,255,.75)); margin-top: 2px; }
 </style>
 </head>
 <body>

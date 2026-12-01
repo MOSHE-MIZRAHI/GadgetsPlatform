@@ -1,0 +1,574 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Gadgets.Host.Bubbles;
+using Gadgets.Host.Interop;
+using Gadgets.Host.Localization;
+using Gadgets.Host.Plugins;
+using Gadgets.Host.Services;
+using Gadgets.Host.Settings;
+using Gadgets.Host.Themes;
+using Gadgets.Host.Tray;
+
+namespace Gadgets.Host.Panel;
+
+/// <summary>
+/// לוח הבקרה: חלון התוכנה הראשי. ארבעה עמודים: גאדג'טים, ערכות נושא, הגדרות, אודות.
+/// נבנה בקוד (לא XAML) כדי שהעמודים יתעדכנו בקלות לפי מצב הבועות.
+/// סגירת החלון רק מסתירה אותו; התוכנה ממשיכה לרוץ במגש.
+/// </summary>
+internal sealed class ControlPanelWindow : Window
+{
+    private readonly BubbleManager _mgr;
+    private readonly TrayIcon _tray;
+    private readonly ContentControl _page = new();
+    private readonly Dictionary<string, RadioButton> _nav = [];
+    private string _current = "gadgets";
+    private bool _allowClose;
+
+    private static ResourceDictionary? s_styles;
+
+    public ControlPanelWindow(BubbleManager mgr, TrayIcon tray)
+    {
+        _mgr = mgr;
+        _tray = tray;
+        Title = Loc.Get("Panel_Title") + " · " + Loc.Get("AppName");
+        Width = 900;
+        Height = 620;
+        MinWidth = 700;
+        MinHeight = 460;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        FlowDirection = FlowDirection.RightToLeft;
+        FontFamily = (FontFamily)FindResource("UiFont");
+        SetResourceReference(BackgroundProperty, "WindowBackground");
+        SetResourceReference(ForegroundProperty, "TextBrush");
+        Resources.MergedDictionaries.Add(Styles);
+
+        var root = new Grid();
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        // --- ניווט (בצד ימין, כי החלון RTL) ---
+        var side = new Border { Padding = new Thickness(14, 20, 14, 14) };
+        side.SetResourceReference(Border.BackgroundProperty, "CardFill");
+        var nav = new StackPanel();
+        var logo = new TextBlock { Text = Loc.Get("AppName"), FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(6, 0, 6, 18), TextWrapping = TextWrapping.Wrap };
+        nav.Children.Add(logo);
+        AddNav(nav, "gadgets", "", "Panel_NavGadgets");
+        AddNav(nav, "themes", "", "Panel_NavThemes");
+        AddNav(nav, "settings", "", "Panel_NavSettings");
+        AddNav(nav, "about", "", "Panel_NavAbout");
+        side.Child = nav;
+        root.Children.Add(side);
+
+        var scroll = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = _page,
+            Padding = new Thickness(28, 22, 28, 22),
+        };
+        Grid.SetColumn(scroll, 1);
+        root.Children.Add(scroll);
+        Content = root;
+
+        _mgr.BubblesChanged += OnBubblesChanged;
+        ThemeManager.Changed += OnThemeChanged;
+        SourceInitialized += (_, _) => ApplyTitleBarTheme();
+        Navigate("gadgets");
+    }
+
+    // =====================================================================
+    // ניווט
+    // =====================================================================
+
+    private void AddNav(System.Windows.Controls.Panel parent, string id, string glyph, string key)
+    {
+        var content = new StackPanel { Orientation = Orientation.Horizontal };
+        content.Children.Add(new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 0) });
+        content.Children.Add(new TextBlock { Text = Loc.Get(key), FontSize = 14, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center });
+        var rb = new RadioButton { Content = content, GroupName = "nav", Style = (Style)Styles["NavItem"] };
+        rb.Checked += (_, _) => Navigate(id);
+        _nav[id] = rb;
+        parent.Children.Add(rb);
+    }
+
+    public void Navigate(string id)
+    {
+        _current = id;
+        if (_nav.TryGetValue(id, out var rb) && rb.IsChecked != true) rb.IsChecked = true;
+        _page.Content = id switch
+        {
+            "themes" => BuildThemesPage(),
+            "settings" => BuildSettingsPage(),
+            "about" => BuildAboutPage(),
+            _ => BuildGadgetsPage(),
+        };
+    }
+
+    private void OnBubblesChanged()
+    {
+        // כמה שינויים ברצף (למשל שחזור) מתאחדים לרענון אחד
+        if (_current == "gadgets" && IsVisible)
+            Dispatcher.BeginInvoke(() => { if (_current == "gadgets") Navigate("gadgets"); }, DispatcherPriority.Background);
+    }
+
+    private void OnThemeChanged(Theme t)
+    {
+        ApplyTitleBarTheme();
+        Navigate(_current); // חלק מהצבעים נקבעים בבנייה, לכן בונים את העמוד מחדש
+    }
+
+    // =====================================================================
+    // עמוד גאדג'טים
+    // =====================================================================
+
+    private UIElement BuildGadgetsPage()
+    {
+        var page = new StackPanel();
+        page.Children.Add(PageHeader("Panel_GadgetsTitle", "Panel_GadgetsSubtitle"));
+
+        var tools = new WrapPanel { Margin = new Thickness(0, 0, 0, 14) };
+        tools.Children.Add(Button(Loc.Get(_mgr.IsHiddenByUser ? "Tray_ShowAll" : "Tray_HideAll"), () => { _mgr.ToggleAll(); Navigate("gadgets"); }));
+        tools.Children.Add(Button(Loc.Get("Tray_ReloadPlugins"), () =>
+        {
+            _mgr.Catalog.Scan();
+            Navigate("gadgets");
+            _tray.ShowBalloon(Loc.Format("Tray_PluginsReloaded", _mgr.Catalog.All.Count, _mgr.Catalog.Errors.Count));
+        }));
+        tools.Children.Add(Button(Loc.Get("Tray_OpenPluginsFolder"), () => OpenPath(PluginCatalog.UserDirectory, isFolder: true)));
+        page.Children.Add(tools);
+
+        foreach (var group in _mgr.Catalog.All.OrderBy(p => p.Manifest.Category).ThenBy(p => p.Manifest.Name).GroupBy(p => p.Manifest.Category))
+        {
+            page.Children.Add(new TextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(group.Key) ? "כללי" : group.Key,
+                FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 8, 2, 8),
+                Foreground = Subtle(),
+            });
+            var wrap = new WrapPanel();
+            foreach (var p in group) wrap.Children.Add(GadgetCard(p));
+            page.Children.Add(wrap);
+        }
+        return page;
+    }
+
+    private Border GadgetCard(PluginInfo p)
+    {
+        var m = p.Manifest;
+        var openCount = _mgr.BubblesOf(m.Id).Count();
+
+        var stack = new StackPanel();
+        var head = new DockPanel();
+        var icon = new TextBlock { Text = m.Icon.Length <= 4 ? m.Icon : "◻", FontSize = 24, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontFamily = new FontFamily("Segoe UI Emoji") };
+        DockPanel.SetDock(icon, Dock.Left); // ב-RTL: Left = תחילת השורה (ימין)
+        head.Children.Add(icon);
+        if (openCount > 0)
+        {
+            var badge = new Border
+            {
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 1, 7, 2), VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock { Text = openCount > 1 ? $"{Loc.Get("Panel_OpenCount")} ×{openCount}" : Loc.Get("Panel_OpenCount"), FontSize = 11 },
+            };
+            badge.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+            DockPanel.SetDock(badge, Dock.Right);
+            head.Children.Add(badge);
+        }
+        head.Children.Add(new TextBlock { Text = m.Name, FontSize = 14.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        stack.Children.Add(head);
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = m.Description, FontSize = 12, TextWrapping = TextWrapping.Wrap, Height = 34,
+            Margin = new Thickness(0, 6, 0, 10), Foreground = Subtle(), TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+
+        var buttons = new WrapPanel();
+        if (openCount == 0)
+            buttons.Children.Add(Button(Loc.Get("Panel_Add"), () => _mgr.AddGadget(m.Id), accent: true));
+        else
+        {
+            buttons.Children.Add(Button(Loc.Get("Panel_Show"), () => _mgr.ShowGadget(m.Id)));
+            if (m.AllowMultiple) buttons.Children.Add(Button(Loc.Get("Panel_AddAnother"), () => _mgr.AddGadget(m.Id)));
+            if (_mgr.BubblesOf(m.Id).Any(b => Math.Abs(b.State.Scale - 1) > 0.01))
+                buttons.Children.Add(Button(Loc.Get("Panel_ResetSize"), () => _mgr.ResetScale(m.Id)));
+            buttons.Children.Add(ConfirmButton(Loc.Get("Panel_Remove"), () => _mgr.RemoveGadget(m.Id)));
+        }
+        stack.Children.Add(buttons);
+
+        return Card(stack, width: 268);
+    }
+
+    // =====================================================================
+    // עמוד ערכות נושא
+    // =====================================================================
+
+    private UIElement BuildThemesPage()
+    {
+        var page = new StackPanel();
+        page.Children.Add(PageHeader("Panel_ThemesTitle", "Panel_ThemesSubtitle"));
+        var wrap = new WrapPanel();
+        foreach (var t in ThemeManager.All) wrap.Children.Add(ThemeCard(t));
+        page.Children.Add(wrap);
+        return page;
+    }
+
+    private UIElement ThemeCard(Theme t)
+    {
+        var selected = ThemeManager.Current.Id == t.Id;
+
+        // תצוגה מקדימה: בועה קטנה בצבעי הערכה
+        var preview = new Border
+        {
+            Height = 96,
+            CornerRadius = new CornerRadius(18),
+            BorderThickness = new Thickness(1),
+            BorderBrush = new SolidColorBrush(t.BorderIdle),
+            Background = new LinearGradientBrush(t.FillTop, t.FillBottom, 90),
+            Padding = new Thickness(14, 10, 14, 10),
+        };
+        var inner = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        inner.Children.Add(new TextBlock { Text = "מעבד", FontSize = 11.5, Foreground = new SolidColorBrush(t.Subtle) });
+        inner.Children.Add(new TextBlock { Text = "23%", FontSize = 24, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(t.Text), FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Right });
+        var bar = new Grid { Height = 5, Margin = new Thickness(0, 6, 0, 0) };
+        bar.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(t.Track) });
+        bar.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(t.Accent), Width = 60, HorizontalAlignment = HorizontalAlignment.Right });
+        inner.Children.Add(bar);
+        preview.Child = inner;
+
+        // רקע "שולחן עבודה" מאחורי התצוגה המקדימה, כדי לראות את השקיפות
+        var desk = new Border
+        {
+            CornerRadius = new CornerRadius(12), Padding = new Thickness(12),
+            Background = new LinearGradientBrush(Color.FromRgb(0x5B, 0x86, 0xE5), Color.FromRgb(0xE0, 0x7A, 0x5F), 45),
+            Child = preview,
+        };
+
+        var name = new TextBlock { Text = (selected ? "✓  " : "") + t.Name, FontSize = 13.5, FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(2, 10, 2, 0) };
+        var stack = new StackPanel();
+        stack.Children.Add(desk);
+        stack.Children.Add(name);
+
+        var btn = new Button { Content = stack, Style = (Style)Styles["CardButton"], Width = 210, Margin = new Thickness(0, 0, 14, 14) };
+        if (selected) btn.SetResourceReference(Control.BorderBrushProperty, "AccentBrush");
+        btn.Click += (_, _) =>
+        {
+            _mgr.Settings.Theme = t.Id;
+            _mgr.Store.RequestSave();
+            ThemeManager.Apply(t.Id);
+        };
+        return btn;
+    }
+
+    // =====================================================================
+    // עמוד הגדרות
+    // =====================================================================
+
+    private UIElement BuildSettingsPage()
+    {
+        var s = _mgr.Settings;
+        var page = new StackPanel { MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Right };
+        page.Children.Add(PageHeader("Panel_SettingsTitle", null));
+
+        // התנהגות
+        var behavior = new StackPanel();
+        behavior.Children.Add(SectionTitle("Panel_Behavior"));
+        behavior.Children.Add(Toggle("Tray_RunAtStartup", StartupManager.IsEnabled, StartupManager.SetEnabled));
+        behavior.Children.Add(Toggle("Tray_HideOnFullscreen", s.HideOnFullscreen, v => { s.HideOnFullscreen = v; Save(); _mgr.OnSettingsChanged(); }));
+        behavior.Children.Add(Toggle("Tray_SnapToEdges", s.SnapToEdges, v => { s.SnapToEdges = v; Save(); }));
+
+        var touchValue = new TextBlock { FlowDirection = FlowDirection.LeftToRight, Foreground = Subtle(), FontSize = 12.5 };
+        var touchRow = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+        DockPanel.SetDock(touchValue, Dock.Right);
+        touchRow.Children.Add(touchValue);
+        touchRow.Children.Add(new TextBlock { Text = Loc.Get("Panel_TouchIdle"), FontSize = 13 });
+        behavior.Children.Add(touchRow);
+        var touch = new Slider { Minimum = 2, Maximum = 10, SmallChange = 1, IsSnapToTickEnabled = true, TickFrequency = 1, Value = s.TouchIdleSeconds, Margin = new Thickness(0, 4, 0, 4) };
+        if (TryFindResource("BubbleSlider") is Style ss) touch.Style = ss;
+        touchValue.Text = $"{touch.Value:0}";
+        touch.ValueChanged += (_, e) => { touchValue.Text = $"{e.NewValue:0}"; s.TouchIdleSeconds = e.NewValue; Save(); };
+        behavior.Children.Add(touch);
+        behavior.Children.Add(new TextBlock { Text = Loc.Get("Panel_Hotkey"), FontSize = 12, Foreground = Subtle(), Margin = new Thickness(0, 8, 0, 0) });
+        page.Children.Add(Card(behavior));
+
+        // מתקדם
+        var adv = new StackPanel();
+        adv.Children.Add(SectionTitle("Panel_Advanced"));
+        adv.Children.Add(new TextBlock { Text = Loc.Get("Panel_GlassMode"), FontSize = 13, Margin = new Thickness(0, 0, 0, 6) });
+        adv.Children.Add(Choice("glass", s.Glass == GlassMode.None ? GlassMode.Auto.ToString() : s.Glass.ToString(),
+            [(GlassMode.Auto.ToString(), "Panel_Glass_Auto"), (GlassMode.Blur.ToString(), "Panel_Glass_Blur"), (GlassMode.Acrylic.ToString(), "Panel_Glass_Acrylic")],
+            v => { s.Glass = Enum.Parse<GlassMode>(v); Save(); }));
+        adv.Children.Add(new TextBlock { Text = Loc.Get("Panel_GlassNote"), FontSize = 11.5, Foreground = Subtle(), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 14) });
+        adv.Children.Add(new TextBlock { Text = Loc.Get("Panel_DesktopStrategy"), FontSize = 13, Margin = new Thickness(0, 0, 0, 6) });
+        adv.Children.Add(Choice("desk", s.DesktopStrategy.ToString(),
+            [(DesktopStrategy.DesktopOwner.ToString(), "Panel_Desktop_Owner"), (DesktopStrategy.BottomMost.ToString(), "Panel_Desktop_Bottom")],
+            v => { s.DesktopStrategy = Enum.Parse<DesktopStrategy>(v); Save(); _mgr.ReapplyLayers(); }));
+        page.Children.Add(Card(adv));
+
+        // גיבוי
+        var backup = new StackPanel();
+        backup.Children.Add(SectionTitle("Panel_Backup"));
+        var row = new WrapPanel();
+        row.Children.Add(Button(Loc.Get("Tray_ExportSettings"), _tray.ExportSettings));
+        row.Children.Add(Button(Loc.Get("Tray_ImportSettings"), () => { _tray.ImportSettings(); Navigate("settings"); }));
+        row.Children.Add(Button(Loc.Get("Tray_OpenLog"), () => OpenPath(Logger.LogPath, isFolder: false)));
+        backup.Children.Add(row);
+        page.Children.Add(Card(backup));
+        return page;
+    }
+
+    private void Save() => _mgr.Store.RequestSave();
+
+    // =====================================================================
+    // עמוד אודות
+    // =====================================================================
+
+    private UIElement BuildAboutPage()
+    {
+        var page = new StackPanel { MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Right };
+        page.Children.Add(PageHeader("Panel_AboutTitle", null));
+
+        var info = new StackPanel();
+        info.Children.Add(new TextBlock { Text = Loc.Get("AppName"), FontSize = 20, FontWeight = FontWeights.SemiBold });
+        var ver = Assembly.GetExecutingAssembly().GetName().Version;
+        info.Children.Add(new TextBlock { Text = Loc.Format("Panel_Version", $"{ver?.Major}.{ver?.Minor}.{ver?.Build}"), Foreground = Subtle(), Margin = new Thickness(0, 4, 0, 0) });
+        info.Children.Add(new TextBlock { Text = Loc.Get("Panel_Hotkey"), Foreground = Subtle(), Margin = new Thickness(0, 4, 0, 0) });
+        page.Children.Add(Card(info));
+
+        var paths = new StackPanel();
+        paths.Children.Add(SectionTitle("Panel_Paths"));
+        paths.Children.Add(PathRow("Panel_SettingsFolder", SettingsStore.AppDataRoot, true));
+        paths.Children.Add(PathRow("Panel_PluginsFolder", PluginCatalog.UserDirectory, true));
+        paths.Children.Add(PathRow("Panel_LogFile", Logger.LogPath, false));
+        page.Children.Add(Card(paths));
+        return page;
+    }
+
+    private UIElement PathRow(string key, string path, bool isFolder)
+    {
+        var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+        var open = Button(Loc.Get("Panel_Open"), () => OpenPath(path, isFolder));
+        DockPanel.SetDock(open, Dock.Right); // ב-RTL: Right = סוף השורה (שמאל)
+        row.Children.Add(open);
+        var texts = new StackPanel();
+        texts.Children.Add(new TextBlock { Text = Loc.Get(key), FontSize = 13 });
+        texts.Children.Add(new TextBlock { Text = path, FontSize = 11.5, Foreground = Subtle(), FlowDirection = FlowDirection.LeftToRight, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Right });
+        row.Children.Add(texts);
+        return row;
+    }
+
+    // =====================================================================
+    // רכיבים
+    // =====================================================================
+
+    private static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+    private Brush Subtle() => (Brush)FindResource("SubtleTextBrush");
+
+    private UIElement PageHeader(string titleKey, string? subtitleKey)
+    {
+        var s = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
+        s.Children.Add(new TextBlock { Text = Loc.Get(titleKey), FontSize = 24, FontWeight = FontWeights.SemiBold });
+        if (subtitleKey != null)
+            s.Children.Add(new TextBlock { Text = Loc.Get(subtitleKey), FontSize = 13, Margin = new Thickness(0, 4, 0, 0), Foreground = Subtle(), TextWrapping = TextWrapping.Wrap });
+        return s;
+    }
+
+    private static TextBlock SectionTitle(string key) =>
+        new() { Text = Loc.Get(key), FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) };
+
+    private static Border Card(UIElement content, double? width = null)
+    {
+        var b = new Border
+        {
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(16, 14, 16, 14),
+            Margin = new Thickness(0, 0, 14, 14),
+            Child = content,
+        };
+        if (width is double w) b.Width = w;
+        b.SetResourceReference(Border.BackgroundProperty, "CardFill");
+        return b;
+    }
+
+    private Button Button(string text, Action onClick, bool accent = false)
+    {
+        var b = new Button { Content = text, Margin = new Thickness(0, 0, 8, 6), Padding = new Thickness(12, 6, 12, 6) };
+        if (TryFindResource("BubbleButton") is Style st) b.Style = st;
+        b.FontSize = 12.5;
+        if (accent) b.SetResourceReference(BackgroundProperty, "AccentSoftBrush");
+        b.Click += (_, _) => onClick();
+        return b;
+    }
+
+    /// <summary>כפתור עם אישור כפול (לחיצה ראשונה: "לאשר? (3)").</summary>
+    private Button ConfirmButton(string text, Action onConfirm)
+    {
+        var armed = false;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        Button? b = null;
+        b = Button(text, () =>
+        {
+            if (armed) { timer.Stop(); onConfirm(); return; }
+            armed = true;
+            b!.Content = Loc.Format("Bubble_RemoveConfirm", 3);
+            b.SetResourceReference(ForegroundProperty, "DangerBrush");
+            timer.Start();
+        });
+        timer.Tick += (_, _) => { timer.Stop(); armed = false; b.Content = text; b.ClearValue(ForegroundProperty); };
+        return b;
+    }
+
+    private UIElement Toggle(string key, bool value, Action<bool> onChange)
+    {
+        var cb = new CheckBox { Content = Loc.Get(key), IsChecked = value, Margin = new Thickness(0, 4, 0, 8), FontSize = 13 };
+        if (TryFindResource("BubbleToggle") is Style st) cb.Style = st;
+        cb.FontSize = 13;
+        cb.Checked += (_, _) => onChange(true);
+        cb.Unchecked += (_, _) => onChange(false);
+        return cb;
+    }
+
+    private UIElement Choice(string group, string current, (string value, string key)[] options, Action<string> onChange)
+    {
+        var grid = new UniformGridLite(options.Length);
+        foreach (var (value, key) in options)
+        {
+            var rb = new RadioButton { Content = Loc.Get(key), GroupName = group, IsChecked = value == current, Margin = new Thickness(0, 0, 4, 0) };
+            if (TryFindResource("BubblePill") is Style st) rb.Style = st;
+            var v = value;
+            rb.Checked += (_, _) => onChange(v);
+            grid.Children.Add(rb);
+        }
+        return grid;
+    }
+
+    /// <summary>UniformGrid פשוט בשורה אחת.</summary>
+    private sealed class UniformGridLite : System.Windows.Controls.Primitives.UniformGrid
+    {
+        public UniformGridLite(int columns) { Columns = columns; Rows = 1; }
+    }
+
+    private static void OpenPath(string path, bool isFolder)
+    {
+        try
+        {
+            if (isFolder) Directory.CreateDirectory(path);
+            else if (!File.Exists(path)) return;
+            Process.Start(new ProcessStartInfo(isFolder ? "explorer.exe" : path, isFolder ? $"\"{path}\"" : "") { UseShellExecute = true });
+        }
+        catch (Exception ex) { Logger.Warn($"פתיחת {path} נכשלה: {ex.Message}"); }
+    }
+
+    /// <summary>שורת כותרת כהה ב-Windows 10/11 כשערכת הנושא כהה.</summary>
+    private void ApplyTitleBarTheme()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        var dark = ThemeManager.Current.IsDark ? 1 : 0;
+        _ = NativeMethods.DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref dark, sizeof(int));
+    }
+
+    /// <summary>הצגה והבאה לקדמת המסך.</summary>
+    public void ShowAndFocus(string? page = null)
+    {
+        if (page != null) Navigate(page);
+        else Navigate(_current);
+        if (!IsVisible) Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    /// <summary>סגירה אמיתית (ביציאה מהתוכנה).</summary>
+    public void CloseForExit()
+    {
+        _allowClose = true;
+        Close();
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_allowClose)
+        {
+            e.Cancel = true;
+            Hide(); // התוכנה ממשיכה לרוץ במגש
+        }
+        base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _mgr.BubblesChanged -= OnBubblesChanged;
+        ThemeManager.Changed -= OnThemeChanged;
+        base.OnClosed(e);
+    }
+
+    // =====================================================================
+    // סגנונות של לוח הבקרה
+    // =====================================================================
+
+    private static ResourceDictionary Styles => s_styles ??= (ResourceDictionary)XamlReader.Parse("""
+        <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+          <Style x:Key="NavItem" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                  <Border x:Name="Bd" Background="Transparent" CornerRadius="10" Padding="12,9">
+                    <Grid>
+                      <Border x:Name="Bar" Width="3" CornerRadius="2" HorizontalAlignment="Right" Margin="-12,2,0,2"
+                              Background="{DynamicResource AccentBrush}" Visibility="Collapsed" />
+                      <ContentPresenter VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlFill}" />
+                    </Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlFillHover}" />
+                      <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+          <Style x:Key="CardButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardFill}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                  <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="2" CornerRadius="16" Padding="12">
+                    <ContentPresenter />
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlFillHover}" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ResourceDictionary>
+        """);
+}

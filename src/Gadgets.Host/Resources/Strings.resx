@@ -21,7 +21,7 @@
   <data name="Tray_Exit" xml:space="preserve"><value>יציאה</value></data>
   <data name="Tray_HotkeyHint" xml:space="preserve"><value>קיצור להצגה/הסתרה: Ctrl+Alt+G</value></data>
   <data name="Tray_PluginsReloaded" xml:space="preserve"><value>נטענו {0} תוספים. {1} שגיאות.</value></data>
-  <data name="Tray_Running" xml:space="preserve"><value>הגאדג'טים פועלים. לחיצה ימנית על האייקון לתפריט.</value></data>
+  <data name="Tray_Running" xml:space="preserve"><value>הגאדג'טים פועלים. לחיצה על האייקון פותחת את לוח הבקרה.</value></data>
   <data name="Tray_ImportDone" xml:space="preserve"><value>ההגדרות יובאו. הבועות נטענו מחדש.</value></data>
   <data name="Tray_ImportFailed" xml:space="preserve"><value>ייבוא ההגדרות נכשל: {0}</value></data>
   <data name="Tray_ExportDone" xml:space="preserve"><value>ההגדרות נשמרו אל {0}</value></data>
@@ -31,7 +31,46 @@
   <data name="Bubble_Layer" xml:space="preserve"><value>שכבה</value></data>
   <data name="Bubble_Layer_TopMost" xml:space="preserve"><value>תמיד עליון</value></data>
   <data name="Bubble_Layer_Desktop" xml:space="preserve"><value>שולחן עבודה בלבד</value></data>
-  <data name="Bubble_Lock" xml:space="preserve"><value>נעילת מיקום</value></data>
+  <data name="Bubble_Lock" xml:space="preserve"><value>נעילת מיקום וגודל</value></data>
+  <data name="Bubble_Size" xml:space="preserve"><value>גודל</value></data>
+  <data name="Bubble_ResizeHint" xml:space="preserve"><value>גרירה לשינוי גודל</value></data>
+  <data name="Tray_OpenPanel" xml:space="preserve"><value>לוח הבקרה</value></data>
+  <data name="Panel_Title" xml:space="preserve"><value>לוח הבקרה</value></data>
+  <data name="Panel_NavGadgets" xml:space="preserve"><value>גאדג'טים</value></data>
+  <data name="Panel_NavThemes" xml:space="preserve"><value>ערכות נושא</value></data>
+  <data name="Panel_NavSettings" xml:space="preserve"><value>הגדרות</value></data>
+  <data name="Panel_NavAbout" xml:space="preserve"><value>אודות</value></data>
+  <data name="Panel_GadgetsTitle" xml:space="preserve"><value>הגאדג'טים שלך</value></data>
+  <data name="Panel_GadgetsSubtitle" xml:space="preserve"><value>הוספה, הצגה והסרה של בועות. כל גאדג'ט מופיע במקום פנוי על המסך.</value></data>
+  <data name="Panel_Add" xml:space="preserve"><value>הוספה</value></data>
+  <data name="Panel_AddAnother" xml:space="preserve"><value>עוד אחת</value></data>
+  <data name="Panel_Show" xml:space="preserve"><value>הצגה</value></data>
+  <data name="Panel_Remove" xml:space="preserve"><value>הסרה</value></data>
+  <data name="Panel_OpenCount" xml:space="preserve"><value>פתוח</value></data>
+  <data name="Panel_ResetSize" xml:space="preserve"><value>גודל מקורי</value></data>
+  <data name="Panel_ThemesTitle" xml:space="preserve"><value>ערכות נושא</value></data>
+  <data name="Panel_ThemesSubtitle" xml:space="preserve"><value>המראה של כל הבועות. השינוי מיידי.</value></data>
+  <data name="Panel_SettingsTitle" xml:space="preserve"><value>הגדרות כלליות</value></data>
+  <data name="Panel_Behavior" xml:space="preserve"><value>התנהגות</value></data>
+  <data name="Panel_TouchIdle" xml:space="preserve"><value>חזרה למנוחה אחרי מגע (שניות)</value></data>
+  <data name="Panel_Advanced" xml:space="preserve"><value>מתקדם</value></data>
+  <data name="Panel_GlassMode" xml:space="preserve"><value>אפקט זכוכית</value></data>
+  <data name="Panel_Glass_Auto" xml:space="preserve"><value>מצויר (מומלץ, פינות עגולות)</value></data>
+  <data name="Panel_Glass_Blur" xml:space="preserve"><value>טשטוש של Windows (ניסיוני)</value></data>
+  <data name="Panel_Glass_Acrylic" xml:space="preserve"><value>Acrylic של Windows (ניסיוני)</value></data>
+  <data name="Panel_GlassNote" xml:space="preserve"><value>שינוי אפקט הזכוכית יחול על בועות חדשות ואחרי הפעלה מחדש של התוכנה.</value></data>
+  <data name="Panel_DesktopStrategy" xml:space="preserve"><value>מצב שולחן עבודה בלבד</value></data>
+  <data name="Panel_Desktop_Owner" xml:space="preserve"><value>צמוד לשולחן העבודה (מומלץ)</value></data>
+  <data name="Panel_Desktop_Bottom" xml:space="preserve"><value>תחתית החלונות (חלופה)</value></data>
+  <data name="Panel_Backup" xml:space="preserve"><value>גיבוי</value></data>
+  <data name="Panel_AboutTitle" xml:space="preserve"><value>אודות</value></data>
+  <data name="Panel_Version" xml:space="preserve"><value>גרסה {0}</value></data>
+  <data name="Panel_Paths" xml:space="preserve"><value>מיקומים</value></data>
+  <data name="Panel_SettingsFolder" xml:space="preserve"><value>תיקיית ההגדרות</value></data>
+  <data name="Panel_PluginsFolder" xml:space="preserve"><value>תיקיית התוספים</value></data>
+  <data name="Panel_LogFile" xml:space="preserve"><value>קובץ היומן</value></data>
+  <data name="Panel_Open" xml:space="preserve"><value>פתיחה</value></data>
+  <data name="Panel_Hotkey" xml:space="preserve"><value>קיצור מקלדת להצגה/הסתרה של כל הבועות: Ctrl+Alt+G</value></data>
   <data name="Bubble_Remove" xml:space="preserve"><value>הסרת הגאדג'ט</value></data>
   <data name="Bubble_RemoveConfirm" xml:space="preserve"><value>לאשר? ({0})</value></data>
   <data name="Bubble_Close" xml:space="preserve"><value>סגירה</value></data>

@@ -36,6 +36,9 @@ internal sealed class BubbleManager : IDisposable
 
     public IReadOnlyList<BubbleWindow> Bubbles => _bubbles;
 
+    /// <summary>נורה כשנוספה או הוסרה בועה (לעדכון לוח הבקרה).</summary>
+    public event Action? BubblesChanged;
+
     public BubbleManager(SettingsStore store, PluginCatalog catalog, HostServices services)
     {
         Store = store;
@@ -107,6 +110,7 @@ internal sealed class BubbleManager : IDisposable
         _bubbles.Add(w);
         w.Show();
         if (IsHidden && ShouldHide(w)) w.Hide();
+        BubblesChanged?.Invoke();
     }
 
     public void RemoveBubble(BubbleWindow w)
@@ -120,6 +124,7 @@ internal sealed class BubbleManager : IDisposable
     {
         if (sender is not BubbleWindow w) return;
         _bubbles.Remove(w);
+        BubblesChanged?.Invoke();
         if (w.ClosedByHost || !Settings.Bubbles.Contains(w.State)) return;
 
         // הבועה נסגרה בלי שביקשנו (למשל החלון שבבעלותו נהרס כש-Explorer קרס): יוצרים מחדש,
@@ -137,6 +142,34 @@ internal sealed class BubbleManager : IDisposable
         var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         t.Tick += (_, _) => { t.Stop(); Spawn(w.State); };
         t.Start();
+    }
+
+    /// <summary>מראה למשתמש איפה הבועות של גאדג'ט מסוים (מעיר אותן לרגע).</summary>
+    public void ShowGadget(string gadgetId)
+    {
+        if (_hiddenByUser) ShowAll();
+        foreach (var b in BubblesOf(gadgetId)) b.Flash();
+    }
+
+    /// <summary>מסיר את כל הבועות של גאדג'ט (מלוח הבקרה).</summary>
+    public void RemoveGadget(string gadgetId)
+    {
+        foreach (var b in BubblesOf(gadgetId).ToList()) RemoveBubble(b);
+    }
+
+    /// <summary>מחזיר את כל הבועות של גאדג'ט לגודל המקורי.</summary>
+    public void ResetScale(string gadgetId)
+    {
+        foreach (var b in BubblesOf(gadgetId)) b.SetScale(1.0, save: true);
+    }
+
+    public IEnumerable<BubbleWindow> BubblesOf(string gadgetId) =>
+        _bubbles.Where(b => b.State.GadgetId.Equals(gadgetId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>מחיל מחדש את השכבה על כל הבועות (אחרי שינוי אסטרטגיית שולחן העבודה).</summary>
+    public void ReapplyLayers()
+    {
+        foreach (var b in _bubbles) b.ApplyLayer();
     }
 
     // ---------- הצגה והסתרה ----------
@@ -203,6 +236,35 @@ internal sealed class BubbleManager : IDisposable
         _bubbles.Where(b => b != self).Select(b => b.PixelRect).OfType<NativeMethods.RECT>();
 
     public int NextCascadeIndex() => _cascade++;
+
+    /// <summary>
+    /// מוצא מקום פנוי לבועה חדשה (בפיקסלים): סורק את אזור העבודה של כל מסך, מימין למעלה
+    /// ושמאלה בעמודות, עד שנמצא מלבן שלא חופף לאף בועה קיימת (כולל מרווח).
+    /// אם הכל תפוס, חוזרים למדרגות.
+    /// </summary>
+    public (int x, int y) FindFreeSpot(BubbleWindow self, int w, int h)
+    {
+        const int margin = 24, step = 16;
+        var gap = 12;
+        var taken = OtherBubbleRects(self).ToList();
+
+        bool Free(int x, int y) => taken.All(r =>
+            x + w + gap <= r.Left || x >= r.Right + gap || y + h + gap <= r.Top || y >= r.Bottom + gap);
+
+        var screens = System.Windows.Forms.Screen.AllScreens
+            .OrderByDescending(sc => sc.Primary).ToList();
+        foreach (var sc in screens)
+        {
+            var wa = sc.WorkingArea;
+            for (var x = wa.Right - w - margin; x >= wa.Left + margin / 2; x -= step)
+                for (var y = wa.Top + margin; y + h <= wa.Bottom - margin / 2; y += step)
+                    if (Free(x, y)) return (x, y);
+        }
+
+        var p = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
+        var i = NextCascadeIndex();
+        return (Math.Max(p.Left, p.Right - w - 40 - i * 30), Math.Min(p.Top + 40 + i * 30, p.Bottom - h));
+    }
 
     /// <summary>
     /// מייבא הגדרות: קודם סוגרים ושומרים את כל הבועות (כדי ששמירה מאוחרת שלהן לא תדרוס

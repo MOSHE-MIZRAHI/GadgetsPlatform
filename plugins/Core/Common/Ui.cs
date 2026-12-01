@@ -60,8 +60,8 @@ internal static class Ui
                             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
           <!-- כפתור עגול לאייקון -->
           <Style x:Key="Round" TargetType="Button">
-            <Setter Property="Foreground" Value="#F2FFFFFF" />
-            <Setter Property="Background" Value="#26FFFFFF" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ControlFill}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
@@ -73,11 +73,11 @@ internal static class Ui
                   </Grid>
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Bg" Property="Fill" Value="#40FFFFFF" />
-                      <Setter TargetName="Bg" Property="Stroke" Value="#50FFFFFF" />
+                      <Setter TargetName="Bg" Property="Fill" Value="{DynamicResource ControlFillHover}" />
+                      <Setter TargetName="Bg" Property="Stroke" Value="{DynamicResource SubtleTextBrush}" />
                     </Trigger>
                     <Trigger Property="IsPressed" Value="True">
-                      <Setter TargetName="Bg" Property="Fill" Value="#50FFFFFF" />
+                      <Setter TargetName="Bg" Property="Fill" Value="{DynamicResource AccentSoftBrush}" />
                     </Trigger>
                     <Trigger Property="IsEnabled" Value="False">
                       <Setter Property="Opacity" Value="0.4" />
@@ -89,8 +89,8 @@ internal static class Ui
           </Style>
           <!-- כפתור מלבני מעוגל עם אייקון וטקסט -->
           <Style x:Key="Tile" TargetType="Button">
-            <Setter Property="Foreground" Value="#F2FFFFFF" />
-            <Setter Property="Background" Value="#22FFFFFF" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ControlFill}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Padding" Value="6,4" />
@@ -103,10 +103,10 @@ internal static class Ui
                   </Border>
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Bd" Property="BorderBrush" Value="#50FFFFFF" />
+                      <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SubtleTextBrush}" />
                     </Trigger>
                     <Trigger Property="IsPressed" Value="True">
-                      <Setter TargetName="Bd" Property="Background" Value="#45FFFFFF" />
+                      <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                     </Trigger>
                   </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -119,29 +119,52 @@ internal static class Ui
     /// <summary>סגנון מהמארח (Themes/Glass.xaml), למשל BubbleSlider או BubblePill.</summary>
     public static Style? HostStyle(string key) => Application.Current?.TryFindResource(key) as Style;
 
-    public static TextBlock Label(string text = "", double size = 12, Brush? brush = null,
-        FontWeight? weight = null, bool ltr = false) => new()
+    /// <summary>
+    /// משייך מברשת לאלמנט. המברשות Text, Subtle, Faint ו-Accent משויכות כמשאב של ערכת הנושא
+    /// (SetResourceReference), כדי שיתעדכנו מיד כשהמשתמש מחליף ערכת נושא. צבעי סטטוס נשארים קבועים.
+    /// </summary>
+    public static void Paint(FrameworkElement el, DependencyProperty prop, Brush? brush)
     {
-        Text = text,
-        FontSize = size,
-        Foreground = brush ?? Text,
-        FontWeight = weight ?? FontWeights.Normal,
-        TextTrimming = TextTrimming.CharacterEllipsis,
-        FlowDirection = ltr ? FlowDirection.LeftToRight : FlowDirection.RightToLeft,
-        VerticalAlignment = VerticalAlignment.Center,
-    };
+        var key = brush is null || brush == Text ? ThemeKeys.Text
+            : brush == Subtle ? ThemeKeys.SubtleText
+            : brush == Faint ? ThemeKeys.Track
+            : brush == Accent ? ThemeKeys.Accent
+            : null;
+        if (key != null) el.SetResourceReference(prop, key);
+        else el.SetValue(prop, brush);
+    }
 
-    public static TextBlock Glyph(string glyph, double size = 14, Brush? brush = null) => new()
+    public static TextBlock Label(string text = "", double size = 12, Brush? brush = null,
+        FontWeight? weight = null, bool ltr = false)
     {
-        Text = glyph,
-        FontFamily = Icons,
-        FontSize = size,
-        Foreground = brush ?? Text,
-        HorizontalAlignment = HorizontalAlignment.Center,
-        VerticalAlignment = VerticalAlignment.Center,
-        // אייקונים לא מתהפכים בעברית (חץ "הבא" נשאר חץ ימינה כמו בכל נגן)
-        FlowDirection = FlowDirection.LeftToRight,
-    };
+        var tb = new TextBlock
+        {
+            Text = text,
+            FontSize = size,
+            FontWeight = weight ?? FontWeights.Normal,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            FlowDirection = ltr ? FlowDirection.LeftToRight : FlowDirection.RightToLeft,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Paint(tb, TextBlock.ForegroundProperty, brush);
+        return tb;
+    }
+
+    public static TextBlock Glyph(string glyph, double size = 14, Brush? brush = null)
+    {
+        var tb = new TextBlock
+        {
+            Text = glyph,
+            FontFamily = Icons,
+            FontSize = size,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            // אייקונים לא מתהפכים בעברית (חץ "הבא" נשאר חץ ימינה כמו בכל נגן)
+            FlowDirection = FlowDirection.LeftToRight,
+        };
+        Paint(tb, TextBlock.ForegroundProperty, brush);
+        return tb;
+    }
 
     /// <summary>כפתור עגול עם אייקון.</summary>
     public static Button RoundButton(string glyph, string tooltip, double size = 32, double glyphSize = 14) => new()

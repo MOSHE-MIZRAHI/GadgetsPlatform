@@ -55,11 +55,10 @@ public sealed class MediaGadget : GadgetBase
         {
             Width = 54, Height = 54,
             CornerRadius = new CornerRadius(10),
-            Background = Ui.Faint,
             Child = Ui.Glyph(Ui.IcoMusic, 22, Ui.Subtle),
             ClipToBounds = true,
-            Margin = new Thickness(0, 0, 0, 0),
         };
+        Ui.Paint(_artBox, Border.BackgroundProperty, Ui.Faint);
         top.Children.Add(_artBox);
 
         var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0) };
@@ -112,13 +111,15 @@ public sealed class MediaGadget : GadgetBase
         _time.Margin = new Thickness(6, 0, 0, 0);
         DockPanel.SetDock(_time, Dock.Right); // ב-RTL זה הצד השמאלי
         progress.Children.Add(_time);
-        _progressFill = new Border { Background = Ui.Accent, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
+        _progressFill = new Border { CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
         _progressTrack = new Border
         {
-            Height = 4, CornerRadius = new CornerRadius(2), Background = Ui.Faint,
+            Height = 4, CornerRadius = new CornerRadius(2),
             VerticalAlignment = VerticalAlignment.Center, Child = _progressFill,
             FlowDirection = FlowDirection.LeftToRight, Cursor = Cursors.Hand,
         };
+        Ui.Paint(_progressFill, Border.BackgroundProperty, Ui.Accent);
+        Ui.Paint(_progressTrack, Border.BackgroundProperty, Ui.Faint);
         BubbleUi.SetNoDrag(_progressTrack, true);
         _progressTrack.MouseLeftButtonDown += async (_, e) => { e.Handled = true; await SeekTo(e.GetPosition(_progressTrack).X / Math.Max(1, _progressTrack.ActualWidth)); };
         progress.Children.Add(_progressTrack);

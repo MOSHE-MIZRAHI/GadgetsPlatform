@@ -130,14 +130,18 @@ public sealed class CpuRamGadget : GadgetBase, IHasGadgetOptions
         return root;
     }
 
-    private static TextBlock DetailsText() => new()
+    private static TextBlock DetailsText()
     {
-        FontSize = 11,
-        Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)),
-        HorizontalAlignment = HorizontalAlignment.Center,
-        Margin = new Thickness(0, 2, 0, 2),
-        FlowDirection = FlowDirection.LeftToRight,
-    };
+        var tb = new TextBlock
+        {
+            FontSize = 11,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 2, 0, 2),
+            FlowDirection = FlowDirection.LeftToRight,
+        };
+        tb.SetResourceReference(TextBlock.ForegroundProperty, ThemeKeys.SubtleText);
+        return tb;
+    }
 
     private void ApplyMode()
     {
@@ -192,15 +196,13 @@ internal sealed class ProgressBarRow : StackPanel
         Margin = new Thickness(0, 6, 0, 6);
         var header = new DockPanel();
         // ערכים מספריים באנגלית: LTR, כדי ש-"14.9 / 31.6 GB" לא יתהפך. ב-RTL, Dock.Right = צד שמאל במסך
-        _value = new TextBlock
-        {
-            FontSize = 11,
-            Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)),
-            FlowDirection = FlowDirection.LeftToRight,
-        };
+        _value = new TextBlock { FontSize = 11, FlowDirection = FlowDirection.LeftToRight };
+        _value.SetResourceReference(TextBlock.ForegroundProperty, ThemeKeys.SubtleText);
         DockPanel.SetDock(_value, Dock.Right);
         header.Children.Add(_value);
-        header.Children.Add(new TextBlock { Text = title, FontSize = 12.5, Foreground = Brushes.White });
+        var titleText = new TextBlock { Text = title, FontSize = 12.5 };
+        titleText.SetResourceReference(TextBlock.ForegroundProperty, ThemeKeys.Text);
+        header.Children.Add(titleText);
         Children.Add(header);
 
         _fill = new Border { CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
@@ -209,9 +211,9 @@ internal sealed class ProgressBarRow : StackPanel
             Height = 6,
             CornerRadius = new CornerRadius(3),
             Margin = new Thickness(0, 4, 0, 0),
-            Background = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)),
             Child = _fill,
         };
+        _track.SetResourceReference(Border.BackgroundProperty, ThemeKeys.Track);
         Children.Add(_track);
     }
 
