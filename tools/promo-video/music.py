@@ -1,7 +1,7 @@
 # מוזיקת קצב מקורית לסרטון התדמית: 110 BPM, סינתזה בקוד (ללא דגימות חיצוניות)
 import numpy as np, wave
 SR=44100; BPM=110; BEAT=60/BPM; BAR=4*BEAT
-BARS=12; TAIL=1.6
+BARS=14; TAIL=1.6
 N=int((BARS*BAR+TAIL)*SR)
 mix=np.zeros(N); rng=np.random.default_rng(7)
 def add(sig,t,gain=1.0):
