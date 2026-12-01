@@ -149,13 +149,14 @@ internal sealed class WebGadget : IGadget, IHasGadgetOptions
 
     private string BuildBridgeScript()
     {
-        var manifestJson = JsonSerializer.Serialize(new
+        // JsonObject ולא טיפוס אנונימי: שמות השדות נשארים גם אחרי ערפול הקוד
+        var manifestJson = new JsonObject
         {
-            id = _ctx!.Manifest.Id,
-            name = _ctx.Manifest.Name,
-            version = _ctx.Manifest.Version,
-            permissions = _ctx.Manifest.Permissions,
-        });
+            ["id"] = _ctx!.Manifest.Id,
+            ["name"] = _ctx.Manifest.Name,
+            ["version"] = _ctx.Manifest.Version,
+            ["permissions"] = new JsonArray(_ctx.Manifest.Permissions.Select(p => (JsonNode?)JsonValue.Create(p)).ToArray()),
+        }.ToJsonString();
         var instanceJson = JsonSerializer.Serialize(_ctx.InstanceId);
         return $$"""
         (() => {

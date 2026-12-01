@@ -73,6 +73,9 @@ plugins/
 - **גודל:** לכל בועה `Scale` משלה (60%–250%), מידית בפינה או ממחוון בהגדרות. החלון = גודל בסיס × קנה מידה, ותוכן הגאדג'ט מוגדל ב-`LayoutTransform`, כך שכל גאדג'ט נראה נכון בכל גודל בלי קוד מיוחד.
 - **מיקום לבועה חדשה:** סריקה של אזור העבודה מימין למעלה עד מקום שלא חופף לאף בועה (עם מרווח).
 
+### לוגו
+`Resources/app.ico` (נוצר מ-`Resources/logo.svg`, "בועה ומד"): אייקון ה-EXE, המגש, חלון לוח הבקרה ועמוד האודות (`AppIcon.cs`).
+
 ### ערכות נושא
 `Themes/ThemeManager.cs` מגדיר 7 ערכות. ההחלה מחליפה מברשות במשאבי האפליקציה, וכל מה שמשתמש בהן דרך `DynamicResource` מתעדכן מיד.
 גאדג'ט DLL משייך צבעים עם `SetResourceReference` ומפתחות מ-`Gadgets.Sdk.ThemeKeys` (Text, SubtleText, Accent, ControlFill, Track, Danger).
@@ -212,7 +215,8 @@ gadget.onOptionChanged((key, value) => { /* מתג מ-"options" השתנה */ })
 
 - **EXE יחיד:** `-p:SingleExe=true` מפעיל `PublishSingleFile`, self-contained, ReadyToRun, בלי PDB/XML. התוספים המובנים נארזים ל-zip שמוטמע כמשאב (`EmbedBuiltInPluginsZip` ב-csproj).
   אין דחיסה בתוך ה-EXE בכוונה: דחיסה הייתה פורסת את הספריות לזיכרון פרטי בכל הפעלה. ה-zip להורדה דוחס אותו.
-  חשוב לדעת: קוד .NET אפשר לפרק (decompile) גם מתוך EXE יחיד. ה-EXE מסתיר את הקבצים, לא מצפין אותם. להגנה חזקה יותר אפשר בעתיד להוסיף obfuscation.
+  **ערפול והצפנה (Obfuscar):** בגרסת ההפצה (`Directory.Build.targets`) שמות המחלקות הפנימיות, המתודות, השדות והמאפיינים במארח ובתוספים המובנים מוחלפים בשמות חסרי משמעות (A, a, B...), והמחרוזות בקוד מוצפנות. נשמרים רק מה שחייב להישאר בשמו: הממשק הציבורי (מחלקות הגאדג'טים שה-manifest מפנה אליהן), מחלקות XAML (App, BubbleWindow), ההגדרות שנשמרות ל-JSON ו-Localization. בנייה בלי ערפול: `-p:NoObfuscate=true`.
+  ערפול מקשה מאוד על קריאת הקוד, אבל אינו הגנה מוחלטת: מי שמתעקש יכול עדיין לנתח את ההתנהגות.
 - **זיכרון:** GC לא מקבילי עם `System.GC.ConserveMemory=7`; ציור בתוכנה (`RenderMode.SoftwareOnly`, מתג "מצב חיסכון בזיכרון"); `Services/MemoryTrimmer` מנקה את הערימה ומחזיר דפים ל-Windows אחרי ההפעלה, כל 3 דקות ואחרי סגירת לוח הבקרה; לוח הבקרה נבנה מחדש בכל פתיחה.
   גאדג'טי HTML רצים בתהליך WebView2 נפרד (msedgewebview2), שהזיכרון שלו לא נספר ב-Gadgets.exe.
 

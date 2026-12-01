@@ -8,6 +8,8 @@
     <RootNamespace>Gadgets.Plugins.Core</RootNamespace>
     <AssemblyName>Gadgets.Plugins.Core</AssemblyName>
     <EnableDynamicLoading>true</EnableDynamicLoading>
+    <!-- ערפול בגרסת ההפצה (ראו Directory.Build.targets). המחלקות הציבוריות של הגאדג'טים נשמרות. -->
+    <Obfuscate>true</Obfuscate>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 

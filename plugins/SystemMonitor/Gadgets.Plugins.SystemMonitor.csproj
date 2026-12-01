@@ -6,6 +6,8 @@
     <AssemblyName>Gadgets.Plugins.SystemMonitor</AssemblyName>
     <!-- דרוש כדי ש-AssemblyDependencyResolver ימצא תלויות של התוסף -->
     <EnableDynamicLoading>true</EnableDynamicLoading>
+    <!-- ערפול בגרסת ההפצה (ראו Directory.Build.targets). המחלקות הציבוריות של הגאדג'טים נשמרות. -->
+    <Obfuscate>true</Obfuscate>
   </PropertyGroup>
 
   <ItemGroup>
