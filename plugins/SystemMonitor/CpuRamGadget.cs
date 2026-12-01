@@ -191,8 +191,14 @@ internal sealed class ProgressBarRow : StackPanel
     {
         Margin = new Thickness(0, 6, 0, 6);
         var header = new DockPanel();
-        _value = new TextBlock { FontSize = 11, Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)) };
-        DockPanel.SetDock(_value, Dock.Left);
+        // ערכים מספריים באנגלית: LTR, כדי ש-"14.9 / 31.6 GB" לא יתהפך. ב-RTL, Dock.Right = צד שמאל במסך
+        _value = new TextBlock
+        {
+            FontSize = 11,
+            Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)),
+            FlowDirection = FlowDirection.LeftToRight,
+        };
+        DockPanel.SetDock(_value, Dock.Right);
         header.Children.Add(_value);
         header.Children.Add(new TextBlock { Text = title, FontSize = 12.5, Foreground = Brushes.White });
         Children.Add(header);

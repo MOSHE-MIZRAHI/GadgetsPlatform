@@ -40,7 +40,7 @@
         <GradientStop Color="#A0FFFFFF" Offset="1" />
     </LinearGradientBrush>
 
-    <SolidColorBrush x:Key="PanelFill" Color="#E01A1E27" />
+    <SolidColorBrush x:Key="PanelFill" Color="#F21A1E27" />
     <SolidColorBrush x:Key="ControlFill" Color="#26FFFFFF" />
     <SolidColorBrush x:Key="ControlFillHover" Color="#40FFFFFF" />
 

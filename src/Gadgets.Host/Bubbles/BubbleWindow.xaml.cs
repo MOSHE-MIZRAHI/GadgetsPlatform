@@ -667,6 +667,7 @@ public partial class BubbleWindow : Window
         }
 
         GearButton.Visibility = Visibility.Collapsed;
+        GadgetHost.Visibility = Visibility.Hidden; // שהתוכן לא ייראה מבעד ללוח
         SettingsPanel.Visibility = Visibility.Visible;
     }
 
@@ -676,6 +677,7 @@ public partial class BubbleWindow : Window
         _settingsOpen = false;
         DisarmRemove();
         SettingsPanel.Visibility = Visibility.Collapsed;
+        GadgetHost.Visibility = Visibility.Visible;
         GearButton.Visibility = Visibility.Visible;
         if (_sizeBeforeSettings is Size s)
         {
