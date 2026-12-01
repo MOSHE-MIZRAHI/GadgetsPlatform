@@ -15,8 +15,29 @@ internal sealed class SystemInfoService : ISystemInfoService
     private ulong _prevIdle, _prevKernel, _prevUser;
     private EventHandler? _updated;
 
+    private CpuSpeedSampler? _speed;
+    private int _speedRequests;
+
     public double CpuUsagePercent { get; private set; }
     public MemoryStatus Memory { get; private set; }
+    public double? CpuSpeedGhz { get; private set; }
+
+    public void TrackCpuSpeed(bool enabled)
+    {
+        _speedRequests = Math.Max(0, _speedRequests + (enabled ? 1 : -1));
+        if (_speedRequests > 0 && _speed is null)
+        {
+            try { _speed = new CpuSpeedSampler(); }
+            catch (Exception ex) { Logger.Warn($"מדידת מהירות מעבד לא זמינה: {ex.Message}"); }
+        }
+        else if (_speedRequests == 0 && _speed != null)
+        {
+            // אף גאדג'ט לא צריך את המהירות: משחררים את השאילתה כדי לא לבזבז משאבים
+            _speed.Dispose();
+            _speed = null;
+            CpuSpeedGhz = null;
+        }
+    }
 
     public SystemInfoService()
     {
@@ -54,6 +75,12 @@ internal sealed class SystemInfoService : ISystemInfoService
         var mem = new NativeMethods.MEMORYSTATUSEX { dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.MEMORYSTATUSEX>() };
         if (NativeMethods.GlobalMemoryStatusEx(ref mem))
             Memory = new MemoryStatus(mem.ullTotalPhys, mem.ullAvailPhys);
+
+        if (_speed != null)
+        {
+            try { CpuSpeedGhz = _speed.Sample(); }
+            catch { CpuSpeedGhz = null; }
+        }
 
         // כל מנוי בנפרד: תוסף שקורס לא מונע עדכון מהאחרים, והשגיאה מנותבת לבועה שלו
         if (_updated is null) return;

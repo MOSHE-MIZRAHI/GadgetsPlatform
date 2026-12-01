@@ -82,6 +82,9 @@
                                      Content="{loc:Loc Bubble_Layer_Desktop}" Checked="Layer_Checked" />
                     </UniformGrid>
 
+                    <!-- מתגים שהגאדג'ט עצמו מוסיף (IHasGadgetOptions) -->
+                    <StackPanel x:Name="GadgetOptionsPanel" />
+
                     <CheckBox x:Name="LockToggle" Style="{StaticResource BubbleToggle}"
                               Content="{loc:Loc Bubble_Lock}" Margin="0,0,0,10"
                               Checked="LockToggle_Changed" Unchecked="LockToggle_Changed" />

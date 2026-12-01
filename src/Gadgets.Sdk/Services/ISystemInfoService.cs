@@ -13,6 +13,18 @@ public interface ISystemInfoService
     /// <summary>מצב הזיכרון לפי הדגימה האחרונה.</summary>
     MemoryStatus Memory { get; }
 
+    /// <summary>
+    /// מהירות העבודה הנוכחית של המעבד בגיגה-הרץ (כמו במנהל המשימות), או null אם לא זמין
+    /// או שאף גאדג'ט לא ביקש אותה. נדגמת רק בזמן שיש לפחות בקשה אחת פעילה.
+    /// </summary>
+    double? CpuSpeedGhz { get; }
+
+    /// <summary>
+    /// מבקש (true) או מבטל בקשה (false) לדגימת מהירות המעבד. המארח סופר בקשות,
+    /// כך שכל גאדג'ט צריך לבטל את הבקשה שלו ב-Dispose.
+    /// </summary>
+    void TrackCpuSpeed(bool enabled);
+
     /// <summary>נורה על חוט הממשק אחרי כל דגימה (בערך פעם בשנייה).</summary>
     event EventHandler? Updated;
 }

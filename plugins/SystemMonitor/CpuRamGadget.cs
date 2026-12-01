@@ -12,11 +12,36 @@ namespace Gadgets.Plugins.SystemMonitor;
 ///  • קבלת שירות מערכת דרך GetService (עם הרשאה מוצהרת ב-manifest)
 ///  • שמירת העדפה בהגדרות (מצב תצוגה: טבעות או פסים)
 ///  • פקד שמופיע רק בהתעוררות (BubbleUi.RevealOnActive)
+///  • מתג משלו בלוח ההגדרות של הבועה (IHasGadgetOptions): הצגת מהירות המעבד
 /// התצוגה נבנית בקוד ולא ב-XAML: כך אין תלות בטעינת משאבי pack:// מהקשר טעינה נפרד.
 /// </summary>
-public sealed class CpuRamGadget : GadgetBase
+public sealed class CpuRamGadget : GadgetBase, IHasGadgetOptions
 {
     private const string ModeKey = "displayMode";
+    private const string SpeedKey = "showCpuSpeed";
+
+    private bool _showSpeed;
+    private bool _trackingSpeed;
+    private TextBlock _cpuDetails = null!;
+
+    public IReadOnlyList<GadgetToggleOption> Options { get; } =
+        [new GadgetToggleOption(SpeedKey, "הצגת מהירות מעבד (GHz)", false)];
+
+    public void OnOptionChanged(string key, bool value)
+    {
+        if (key != SpeedKey) return;
+        _showSpeed = value;
+        UpdateSpeedTracking();
+        OnUpdated(null, EventArgs.Empty);
+    }
+
+    /// <summary>המהירות נדגמת רק כשהמתג דלוק, כדי לא לצרוך משאבים לחינם.</summary>
+    private void UpdateSpeedTracking()
+    {
+        if (_info is null || _showSpeed == _trackingSpeed) return;
+        _info.TrackCpuSpeed(_showSpeed);
+        _trackingSpeed = _showSpeed;
+    }
 
     private ISystemInfoService? _info;
     private RingGauge _cpuRing = null!, _ramRing = null!;
@@ -31,8 +56,10 @@ public sealed class CpuRamGadget : GadgetBase
     {
         base.Initialize(context);
         _mode = context.Settings.Get(ModeKey, "rings");
+        _showSpeed = context.Settings.Get(SpeedKey, false);
         _info = context.GetService<ISystemInfoService>();
         if (_info is null) context.Log.Warn("שירות המידע אינו זמין בגרסת המארח הזו");
+        UpdateSpeedTracking();
     }
 
     public override FrameworkElement CreateView()
@@ -52,15 +79,14 @@ public sealed class CpuRamGadget : GadgetBase
         _ringsView.Children.Add(_cpuRing);
         _ringsView.Children.Add(_ramRing);
 
-        _ramDetails = new TextBlock
-        {
-            FontSize = 11,
-            Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 2, 0, 2),
-        };
+        // שורת פרטים מתחת לכל טבעת: מהירות מתחת למעבד, GB מתחת לזיכרון
+        _cpuDetails = DetailsText();
+        _ramDetails = DetailsText();
+        Grid.SetRow(_cpuDetails, 1);
         Grid.SetRow(_ramDetails, 1);
-        Grid.SetColumnSpan(_ramDetails, 2);
+        Grid.SetColumn(_cpuDetails, 0);
+        Grid.SetColumn(_ramDetails, 1);
+        _ringsView.Children.Add(_cpuDetails);
         _ringsView.Children.Add(_ramDetails);
 
         // --- מצב פסים ---
@@ -104,6 +130,15 @@ public sealed class CpuRamGadget : GadgetBase
         return root;
     }
 
+    private static TextBlock DetailsText() => new()
+    {
+        FontSize = 11,
+        Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)),
+        HorizontalAlignment = HorizontalAlignment.Center,
+        Margin = new Thickness(0, 2, 0, 2),
+        FlowDirection = FlowDirection.LeftToRight,
+    };
+
     private void ApplyMode()
     {
         _ringsView.Visibility = _mode == "rings" ? Visibility.Visible : Visibility.Collapsed;
@@ -119,8 +154,12 @@ public sealed class CpuRamGadget : GadgetBase
 
         AnimateTo(_cpuRing, cpu);
         AnimateTo(_ramRing, mem.UsedPercent);
+        var speed = _showSpeed && _info.CpuSpeedGhz is double ghz ? $"{ghz:0.00} GHz" : null;
+
         _ramDetails.Text = memText;
-        _cpuBar.Update(cpu, $"{cpu:0}%");
+        _cpuDetails.Text = speed ?? "";
+        _cpuDetails.Visibility = speed is null ? Visibility.Collapsed : Visibility.Visible;
+        _cpuBar.Update(cpu, speed is null ? $"{cpu:0}%" : $"{cpu:0}% · {speed}");
         _ramBar.Update(mem.UsedPercent, memText);
     }
 
@@ -131,7 +170,12 @@ public sealed class CpuRamGadget : GadgetBase
     public override void Dispose()
     {
         // חשוב: לבטל מנוי לשירות, אחרת הבועה הסגורה תמשיך לקבל עדכונים
-        if (_info != null) _info.Updated -= OnUpdated;
+        if (_info != null)
+        {
+            _info.Updated -= OnUpdated;
+            if (_trackingSpeed) _info.TrackCpuSpeed(false);
+            _trackingSpeed = false;
+        }
         base.Dispose();
     }
 }

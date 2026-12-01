@@ -29,7 +29,7 @@ public partial class BubbleWindow : Window
 {
     // ---------- קבועים ----------
     private const double SettingsMinWidth = 236;
-    private const double SettingsMinHeight = 290;
+    private const double SettingsMinHeight = 320;
     private const int DragThresholdPx = 5;
     private static readonly TimeSpan WakeDuration = TimeSpan.FromMilliseconds(180);
     private static readonly TimeSpan SleepDuration = TimeSpan.FromMilliseconds(450);
@@ -653,6 +653,7 @@ public partial class BubbleWindow : Window
         LayerDesktop.IsChecked = State.Layer == BubbleLayer.Desktop;
         LockToggle.IsChecked = State.Locked;
         PermissionsText.Text = DescribePermissions();
+        BuildGadgetOptions();
         DisarmRemove();
         _uiInit = false;
 
@@ -683,6 +684,38 @@ public partial class BubbleWindow : Window
             _sizeBeforeSettings = null;
         }
         if (!IsMouseOver) { _leaveTimer.Stop(); _leaveTimer.Start(); }
+    }
+
+    /// <summary>בונה את המתגים שהגאדג'ט מבקש להוסיף ללוח ההגדרות.</summary>
+    private void BuildGadgetOptions()
+    {
+        GadgetOptionsPanel.Children.Clear();
+        if (_gadget is not IHasGadgetOptions withOptions || _gadgetSettings is null) return;
+
+        IReadOnlyList<GadgetToggleOption> options;
+        try { options = withOptions.Options; }
+        catch (Exception ex) { HandleCrash(ex); return; }
+
+        foreach (var opt in options)
+        {
+            var box = new CheckBox
+            {
+                Style = (Style)FindResource("BubbleToggle"),
+                Content = opt.Label,
+                IsChecked = _gadgetSettings.Get(opt.Key, opt.DefaultValue),
+                Margin = new Thickness(0, 0, 0, 10),
+            };
+            var key = opt.Key;
+            box.Checked += (_, _) => OnGadgetOptionChanged(key, true);
+            box.Unchecked += (_, _) => OnGadgetOptionChanged(key, false);
+            GadgetOptionsPanel.Children.Add(box);
+        }
+    }
+
+    private void OnGadgetOptionChanged(string key, bool value)
+    {
+        _gadgetSettings?.Set(key, value);
+        SafeGadgetCall(g => (g as IHasGadgetOptions)?.OnOptionChanged(key, value));
     }
 
     private string DescribePermissions()

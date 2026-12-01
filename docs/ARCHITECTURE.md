@@ -136,6 +136,8 @@ gadget.onDeactivated(() => { /* חזרה למנוחה */ });
 | `RequestSize(w, h)` | שינוי גודל הבועה בגבולות ה-manifest |
 | `BubbleUi.RevealOnActive` | אלמנט שמופיע רק בהתעוררות |
 | `BubbleUi.NoDrag` | אלמנט שלחיצה עליו לא גוררת את הבועה |
+| `IHasGadgetOptions` | הגאדג'ט מוסיף מתגים משלו ללוח ההגדרות של הבועה (הערך נשמר אוטומטית) |
+| `ISystemInfoService.TrackCpuSpeed` | מבקש דגימת מהירות מעבד (GHz). נדגמת רק כשיש בקשה פעילה |
 
 ### הרשאות
 `system.performance`, `clipboard`, `network`, `media`, `power`, `audio`, `display`, `filesystem`. התוסף מצהיר ב-manifest, המשתמש רואה את הרשימה בלוח ההגדרות של הבועה, והמארח חוסם שירותים שלא הוצהרו. תוסף DLL הוא קוד .NET מלא, ולכן ההרשאות הן שקיפות ובקרה על ה-API של המארח, לא ארגז חול. תוספי web כן מוגבלים בפועל.
