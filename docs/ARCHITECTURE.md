@@ -43,6 +43,9 @@ GadgetsPlatform/
    └─ simple-clock/                 דוגמה לתוסף HTML/JS
 ```
 
+גאדג'טי הליבה (שלב 3) נמצאים בפרויקט אחד, `plugins/Core/`, עם תיקייה לכל תחום
+(Media, Power, Audio, Awake, Privacy, Display), עזרים משותפים ב-`Common/`, וקובץ `manifests/<id>.gadget.json` לכל גאדג'ט.
+
 אחרי בנייה, תיקיית הפלט נראית כך:
 
 ```
@@ -50,6 +53,7 @@ Gadgets.exe
 Gadgets.Sdk.dll
 plugins/
   system-monitor/   manifest.json + Gadgets.Plugins.SystemMonitor.dll
+  core/             7 קובצי *.gadget.json + Gadgets.Plugins.Core.dll
   simple-clock/     manifest.json + index.html
 ```
 
@@ -73,7 +77,9 @@ plugins/
 - **מסך מלא:** כשמשחק, וידאו או מצגת במסך מלא, בועות "תמיד עליון" מוסתרות (ניתן לכבות מהמגש).
 
 ### תוספים
-כל תוסף בתיקייה משלו עם `manifest.json`. המארח סורק שתי תיקיות:
+כל תוסף בתיקייה משלו עם `manifest.json`. תיקייה יכולה להכיל גם כמה קבצים בשם `<id>.gadget.json`:
+כל אחד מהם גאדג'ט נפרד, וכולם חולקים את אותו DLL (נטען פעם אחת). כך בנויה חבילת הליבה.
+המארח סורק שתי תיקיות:
 1. `plugins\` ליד `Gadgets.exe` (מובנים)
 2. `%AppData%\GadgetsPlatform\plugins\` (של המשתמש; מנצחת כשיש אותו id)
 
@@ -113,6 +119,10 @@ public sealed class MyGadget : GadgetBase
 }
 ```
 
+**מתגים בלוח ההגדרות:** תוסף יכול להוסיף מתגים משלו ללוח ההגדרות של הבועה, דרך `"options"` ב-manifest
+(`[{ "key": "showSeconds", "label": "הצגת שניות", "default": false }]`) או, בתוסף DLL, דרך מימוש `IHasGadgetOptions`.
+הערך נשמר אוטומטית בהגדרות הבועה.
+
 **תוסף web:** קובץ HTML שרץ ב-WebView2 בכתובת `https://<id>.gadget.local/`. המארח מזריק `window.gadget`:
 
 ```js
@@ -121,6 +131,7 @@ await gadget.settings.set('key', value);
 gadget.log('הודעה');
 gadget.onActivated(() => { /* הבועה התעוררה */ });
 gadget.onDeactivated(() => { /* חזרה למנוחה */ });
+gadget.onOptionChanged((key, value) => { /* מתג מ-"options" השתנה */ });
 ```
 
 בלי הרשאת `network`, כל בקשה לכתובת חיצונית נחסמת. חלונות קופצים חסומים תמיד. F12 פותח כלי פיתוח.
@@ -140,7 +151,7 @@ gadget.onDeactivated(() => { /* חזרה למנוחה */ });
 | `ISystemInfoService.TrackCpuSpeed` | מבקש דגימת מהירות מעבד (GHz). נדגמת רק כשיש בקשה פעילה |
 
 ### הרשאות
-`system.performance`, `clipboard`, `network`, `media`, `power`, `audio`, `display`, `filesystem`. התוסף מצהיר ב-manifest, המשתמש רואה את הרשימה בלוח ההגדרות של הבועה, והמארח חוסם שירותים שלא הוצהרו. תוסף DLL הוא קוד .NET מלא, ולכן ההרשאות הן שקיפות ובקרה על ה-API של המארח, לא ארגז חול. תוספי web כן מוגבלים בפועל.
+`system.performance`, `clipboard`, `network`, `media`, `power`, `audio`, `display`, `privacy`, `filesystem`. התוסף מצהיר ב-manifest, המשתמש רואה את הרשימה בלוח ההגדרות של הבועה, והמארח חוסם שירותים שלא הוצהרו. תוסף DLL הוא קוד .NET מלא, ולכן ההרשאות הן שקיפות ובקרה על ה-API של המארח, לא ארגז חול. תוספי web כן מוגבלים בפועל.
 
 ### בידוד קריסות
 - כל קריאה לקוד של תוסף (אתחול, יצירת תצוגה, התעוררות) עטופה. חריגה מציגה לוח שגיאה בתוך אותה בועה, עם כפתור "הפעלה מחדש".
@@ -157,6 +168,19 @@ gadget.onDeactivated(() => { /* חזרה למנוחה */ });
 אפשרויות שאין להן עדיין מתג במגש (עורכים ב-settings.json כשהתוכנה סגורה):
 `"Glass": "Auto" | "Acrylic" | "Blur" | "None"`, `"DesktopStrategy": "DesktopOwner" | "BottomMost"`, `"TouchIdleSeconds": 4`, `"SnapDistance": 14`.
 
-## מה בשלבים הבאים
-- **שלב 3:** הגאדג'טים המרכזיים (מדיה, חשמל, פעולות הפעלה, שמע, Caffeine, פרטיות, בהירות) כשירותים חדשים ב-SDK עם הרשאות.
+## גאדג'טי הליבה (שלב 3)
+
+| גאדג'ט | איך זה עובד |
+|---|---|
+| נגן מדיה | GSMTC (`Windows.Media.Control`): כל הנגנים שנרשמים ל-Windows, כולל דפדפנים. מיקום ההתקדמות מוערך בין עדכונים. אם אין נגן רשום או שהפקודה נכשלת, נשלח מקש מדיה גלובלי (`VK_MEDIA_*`) |
+| מצב צריכת חשמל | Windows 11: `PowerSetUserConfiguredAC/DCPowerMode` (נשמר בנפרד לחשמל ולסוללה) + `PowerSetActiveOverlayScheme`. Windows 10: מחוון המצב (overlay) למקור הנוכחי. אין מחוון: תוכניות קלאסיות, שחלות על שני המקורות |
+| כיבוי והפעלה | `LockWorkStation` מיידי. כיבוי, הפעלה מחדש והתנתקות דרך `shutdown.exe`, אחרי אישור כפול תוך 3 שניות. אישור פתוח מתבטל כשהבועה נרדמת |
+| שמע ועוצמה | Core Audio ב-COM (בלי ספריות חיצוניות). החלפת התקן דרך `IPolicyConfig` (לא מתועד, אבל זה מה ש-Windows עצמו משתמש בו) לכל שלושת התפקידים |
+| שומר ער | `SetThreadExecutionState(CONTINUOUS / SYSTEM / DISPLAY)`. מתבטל תמיד בהסרת הבועה או ביציאה |
+| פרטיות | זיהוי שימוש מרישומי `CapabilityAccessManager\ConsentStore` (כמו אייקון המיקרופון בשורת המשימות). השתקת מיקרופון דרך Core Audio. חסימת מצלמה דרך הגדרת הפרטיות של המשתמש (`Deny`), גם לתוכנות שולחן עבודה |
+| בהירות | WMI למסך מובנה, DDC/CI (`dxva2`) למסכים חיצוניים. רק בחוט רקע, ורק הערך האחרון נשלח (debounce), כי DDC איטי |
+
+כל הגאדג'טים בודקים מצב לכל היותר פעם בשנייה-שלוש, בפעולות זולות, וחלקם רק כשהבועה ערה.
+
+## מה בשלב הבא
 - **שלב 4:** שאר הגאדג'טים ו-PLUGIN_DEV_GUIDE.md מלא, כולל תבנית פרויקט לתוסף.

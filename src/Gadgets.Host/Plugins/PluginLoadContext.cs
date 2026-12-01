@@ -27,8 +27,14 @@ internal sealed class PluginLoadContext : AssemblyLoadContext
             if (string.Equals(a.GetName().Name, assemblyName.Name, StringComparison.OrdinalIgnoreCase))
                 return null;
 
+        // ספריות שנמצאות ליד המארח (למשל Microsoft.Windows.SDK.NET ל-WinRT) נטענות משם,
+        // כדי שלא יהיו שני עותקים בזיכרון וכדי שתוסף לא יצטרך לארוז אותן
+        if (assemblyName.Name != null &&
+            System.IO.File.Exists(System.IO.Path.Combine(AppContext.BaseDirectory, assemblyName.Name + ".dll")))
+            return null;
+
         var path = _resolver.ResolveAssemblyToPath(assemblyName);
-        return path != null ? LoadFromAssemblyPath(path) : null;
+        return path != null && System.IO.File.Exists(path) ? LoadFromAssemblyPath(path) : null;
     }
 
     protected override IntPtr LoadUnmanagedDll(string unmanagedDllName)

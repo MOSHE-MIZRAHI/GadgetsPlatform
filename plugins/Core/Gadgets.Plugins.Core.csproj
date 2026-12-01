@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    חבילת גאדג'טי הליבה: כמה גאדג'טים ב-DLL אחד.
+    כל גאדג'ט מוגדר בקובץ manifests\*.gadget.json משלו, והמארח טוען את ה-DLL פעם אחת.
+  -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Gadgets.Plugins.Core</RootNamespace>
+    <AssemblyName>Gadgets.Plugins.Core</AssemblyName>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gadgets.Sdk\Gadgets.Sdk.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+    <!-- WMI לבהירות של מסך מובנה במחשב נייד -->
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="manifests\*.gadget.json" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -23,6 +23,8 @@
     <!-- תוספים מובנים: נבנים לפני המארח ומועתקים אל plugins\ (לא מקושרים כהפניה) -->
     <ProjectReference Include="..\..\plugins\SystemMonitor\Gadgets.Plugins.SystemMonitor.csproj"
                       ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\Core\Gadgets.Plugins.Core.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <ItemGroup>
@@ -36,6 +38,7 @@
   <!-- העתקת התוספים המובנים (DLL) לתיקיית plugins\ בפלט וב-publish -->
   <ItemGroup>
     <BuiltInPlugin Include="system-monitor" ProjectDir="..\..\plugins\SystemMonitor\" />
+    <BuiltInPlugin Include="core" ProjectDir="..\..\plugins\Core\" />
   </ItemGroup>
 
   <Target Name="CopyBuiltInPlugins" AfterTargets="Build">

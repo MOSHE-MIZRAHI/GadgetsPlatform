@@ -1,0 +1,19 @@
+{
+  "id": "power-mode",
+  "name": "מצב צריכת חשמל",
+  "description": "חיסכון / מאוזן / ביצועים, לפי חשמל או סוללה",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "⚡",
+  "category": "מערכת ומדיה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Power.PowerModeGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 260,
+  "defaultHeight": 140,
+  "minWidth": 220,
+  "minHeight": 120,
+  "allowMultiple": false,
+  "permissions": [ "power" ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "audio-switcher",
+  "name": "שמע ועוצמה",
+  "description": "החלפת אוזניות/רמקולים ועוצמה ראשית",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🔊",
+  "category": "מערכת ומדיה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Audio.AudioGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 270,
+  "defaultHeight": 120,
+  "minWidth": 220,
+  "minHeight": 110,
+  "allowMultiple": false,
+  "permissions": [ "audio" ]
+}

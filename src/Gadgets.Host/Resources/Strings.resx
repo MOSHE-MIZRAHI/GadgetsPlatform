@@ -47,6 +47,7 @@
   <data name="Perm_power" xml:space="preserve"><value>חשמל והפעלה</value></data>
   <data name="Perm_audio" xml:space="preserve"><value>שמע</value></data>
   <data name="Perm_display" xml:space="preserve"><value>תצוגה</value></data>
+  <data name="Perm_privacy" xml:space="preserve"><value>פרטיות (מיקרופון ומצלמה)</value></data>
   <data name="Perm_filesystem" xml:space="preserve"><value>קבצים</value></data>
   <data name="Error_PluginLoad" xml:space="preserve"><value>שגיאה בטעינת התוסף '{0}': {1}</value></data>
   <data name="Error_AlreadyRunning" xml:space="preserve"><value>התוכנה כבר פועלת. האייקון נמצא במגש המערכת.</value></data>

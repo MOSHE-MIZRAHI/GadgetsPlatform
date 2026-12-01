@@ -33,6 +33,9 @@ internal sealed class PluginCatalog
 {
     private readonly Dictionary<string, PluginInfo> _plugins = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>ספריות שכבר נטענו, לפי נתיב מלא. כמה גאדג'טים יכולים לחלוק DLL אחד.</summary>
+    private readonly Dictionary<string, Assembly> _assemblies = new(StringComparer.OrdinalIgnoreCase);
+
     public static string BuiltInDirectory => Path.Combine(AppContext.BaseDirectory, "plugins");
     public static string UserDirectory => Path.Combine(SettingsStore.AppDataRoot, "plugins");
 
@@ -54,9 +57,8 @@ internal sealed class PluginCatalog
         {
             if (!Directory.Exists(root)) continue;
             foreach (var dir in Directory.GetDirectories(root))
+            foreach (var manifestPath in ManifestFiles(dir))
             {
-                var manifestPath = Path.Combine(dir, "manifest.json");
-                if (!File.Exists(manifestPath)) continue;
                 try
                 {
                     var m = GadgetManifest.Load(manifestPath);
@@ -75,6 +77,18 @@ internal sealed class PluginCatalog
         Logger.Info($"נמצאו {_plugins.Count} תוספים.");
     }
 
+    /// <summary>
+    /// קובצי ה-manifest בתיקיית תוסף: manifest.json, וגם *.gadget.json
+    /// (תוסף אחד שמכיל כמה גאדג'טים באותו DLL, כמו חבילת הליבה).
+    /// </summary>
+    private static IEnumerable<string> ManifestFiles(string dir)
+    {
+        var main = Path.Combine(dir, "manifest.json");
+        if (File.Exists(main)) yield return main;
+        foreach (var f in Directory.GetFiles(dir, "*.gadget.json").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            yield return f;
+    }
+
     /// <summary>יוצר מופע חדש של הגאדג'ט. זורק חריגה עם הסבר אם נכשל.</summary>
     public IGadget CreateInstance(PluginInfo plugin)
     {
@@ -85,8 +99,14 @@ internal sealed class PluginCatalog
             var dllPath = Path.Combine(plugin.Manifest.Directory, plugin.Manifest.Entry);
             if (!File.Exists(dllPath)) throw new FileNotFoundException($"הקובץ {plugin.Manifest.Entry} לא נמצא.", dllPath);
 
-            var alc = new PluginLoadContext(dllPath, "plugin:" + plugin.Manifest.Id);
-            plugin.Assembly = alc.LoadFromAssemblyPath(dllPath);
+            var full = Path.GetFullPath(dllPath);
+            if (!_assemblies.TryGetValue(full, out var asm))
+            {
+                var alc = new PluginLoadContext(full, "plugin:" + Path.GetFileName(plugin.Manifest.Directory));
+                asm = alc.LoadFromAssemblyPath(full);
+                _assemblies[full] = asm;
+            }
+            plugin.Assembly = asm;
             plugin.GadgetType = ResolveType(plugin);
         }
         return (IGadget)(Activator.CreateInstance(plugin.GadgetType)
@@ -115,19 +135,26 @@ internal sealed class PluginCatalog
     }
 
     /// <summary>מאתר לאיזה תוסף שייכת חריגה, לפי הספריות שבמחסנית הקריאות.</summary>
-    public PluginInfo? FindByException(Exception ex)
+    /// כשכמה גאדג'טים חולקים DLL, מעדיפים את הגאדג'ט שהמחלקה שלו (או מחלקה מקוננת בה) במחסנית.
+    public List<PluginInfo> FindByException(Exception ex)
     {
+        var byAssembly = new List<PluginInfo>();
         for (var e = ex; e != null; e = e.InnerException)
         {
             var frames = new System.Diagnostics.StackTrace(e, false).GetFrames();
             foreach (var f in frames)
             {
-                var asm = f.GetMethod()?.DeclaringType?.Assembly;
-                if (asm is null) continue;
-                var p = _plugins.Values.FirstOrDefault(x => x.Assembly == asm);
-                if (p != null) return p;
+                var type = f.GetMethod()?.DeclaringType;
+                if (type is null) continue;
+                for (var t = type; t != null; t = t.DeclaringType)
+                {
+                    var exact = _plugins.Values.FirstOrDefault(x => x.GadgetType == t);
+                    if (exact != null) return [exact];
+                }
+                if (byAssembly.Count == 0)
+                    byAssembly = _plugins.Values.Where(x => x.Assembly != null && x.Assembly == type.Assembly).ToList();
             }
         }
-        return null;
+        return byAssembly;
     }
 }

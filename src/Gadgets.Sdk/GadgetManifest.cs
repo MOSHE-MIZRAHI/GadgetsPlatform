@@ -52,6 +52,15 @@ public sealed class GadgetManifest
     /// <summary>קטגוריה לתפריט המגש (למשל "מערכת", "ניטור").</summary>
     [JsonPropertyName("category")] public string Category { get; set; } = "";
 
+    /// <summary>
+    /// מתגים שהמארח מוסיף ללוח ההגדרות של הבועה. שימושי במיוחד לתוספי HTML,
+    /// שמקבלים את השינוי דרך gadget.onOptionChanged. תוסף DLL יכול גם לממש IHasGadgetOptions.
+    /// </summary>
+    [JsonPropertyName("options")] public List<ManifestOption> Options { get; set; } = [];
+
+    /// <summary>הקובץ שממנו נטען ה-manifest (ממולא על ידי המארח).</summary>
+    [JsonIgnore] public string ManifestPath { get; set; } = "";
+
     /// <summary>התיקייה שממנה נטען ה-manifest (ממולא על ידי המארח, לא נקרא מהקובץ).</summary>
     [JsonIgnore] public string Directory { get; set; } = "";
 
@@ -68,7 +77,8 @@ public sealed class GadgetManifest
         var json = File.ReadAllText(path);
         var m = JsonSerializer.Deserialize<GadgetManifest>(json, s_options)
                 ?? throw new InvalidDataException("קובץ ה-manifest ריק.");
-        m.Directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path)) ?? "";
+        m.ManifestPath = System.IO.Path.GetFullPath(path);
+        m.Directory = System.IO.Path.GetDirectoryName(m.ManifestPath) ?? "";
         m.Validate();
         return m;
     }
@@ -97,4 +107,12 @@ public sealed class GadgetManifest
         DefaultWidth = Math.Clamp(DefaultWidth, MinWidth, MaxWidth);
         DefaultHeight = Math.Clamp(DefaultHeight, MinHeight, MaxHeight);
     }
+}
+
+/// <summary>מתג שמוגדר ב-manifest.json תחת "options".</summary>
+public sealed class ManifestOption
+{
+    [JsonPropertyName("key")] public string Key { get; set; } = "";
+    [JsonPropertyName("label")] public string Label { get; set; } = "";
+    [JsonPropertyName("default")] public bool Default { get; set; }
 }

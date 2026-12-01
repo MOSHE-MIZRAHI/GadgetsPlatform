@@ -692,11 +692,18 @@ public partial class BubbleWindow : Window
     private void BuildGadgetOptions()
     {
         GadgetOptionsPanel.Children.Clear();
-        if (_gadget is not IHasGadgetOptions withOptions || _gadgetSettings is null) return;
+        if (_gadget is null || _gadgetSettings is null || Plugin is null) return;
 
-        IReadOnlyList<GadgetToggleOption> options;
-        try { options = withOptions.Options; }
-        catch (Exception ex) { HandleCrash(ex); return; }
+        // מתגים מה-manifest ומהגאדג'ט עצמו (IHasGadgetOptions)
+        var options = Plugin.Manifest.Options
+            .Where(o => !string.IsNullOrWhiteSpace(o.Key))
+            .Select(o => new GadgetToggleOption(o.Key, o.Label, o.Default))
+            .ToList();
+        if (_gadget is IHasGadgetOptions withOptions)
+        {
+            try { options.AddRange(withOptions.Options.Where(o => options.All(x => x.Key != o.Key))); }
+            catch (Exception ex) { HandleCrash(ex); return; }
+        }
 
         foreach (var opt in options)
         {

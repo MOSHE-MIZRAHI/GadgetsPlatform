@@ -27,12 +27,15 @@ public static class GadgetPermissions
     /// <summary>שליטה בבהירות מסכים.</summary>
     public const string Display = "display";
 
+    /// <summary>זיהוי שימוש במיקרופון ובמצלמה וחסימתם.</summary>
+    public const string Privacy = "privacy";
+
     /// <summary>גישה לקבצים מחוץ לתיקיית הנתונים של התוסף.</summary>
     public const string FileSystem = "filesystem";
 
     /// <summary>כל ההרשאות המוכרות למארח בגרסה זו.</summary>
     public static readonly IReadOnlyList<string> All =
-        [SystemPerformance, Clipboard, Network, Media, Power, Audio, Display, FileSystem];
+        [SystemPerformance, Clipboard, Network, Media, Power, Audio, Display, Privacy, FileSystem];
 }
 
 /// <summary>

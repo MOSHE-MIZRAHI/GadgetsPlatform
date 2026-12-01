@@ -1,0 +1,202 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
+using Gadgets.Sdk;
+
+namespace Gadgets.Plugins.Core.Common;
+
+/// <summary>
+/// עזרי עיצוב משותפים לגאדג'טי הליבה.
+/// הסגנונות נבנים מ-XAML כמחרוזת (XamlReader) ולא מקובץ משאבים,
+/// כי משאבי pack:// לא תמיד נמצאים כשה-DLL נטען בהקשר טעינה נפרד.
+/// </summary>
+internal static class Ui
+{
+    /// <summary>גופן האייקונים של Windows (Fluent ב-11, MDL2 ב-10).</summary>
+    public static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+    public static readonly Brush Text = Frozen(Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF));
+    public static readonly Brush Subtle = Frozen(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF));
+    public static readonly Brush Faint = Frozen(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+    public static readonly Brush Accent = Frozen(Color.FromRgb(0x6E, 0xC6, 0xFF));
+    public static readonly Brush Good = Frozen(Color.FromRgb(0x5E, 0xE6, 0xA8));
+    public static readonly Brush Warn = Frozen(Color.FromRgb(0xFF, 0xC1, 0x5E));
+    public static readonly Brush Danger = Frozen(Color.FromRgb(0xFF, 0x6B, 0x6B));
+
+    // אייקונים (קודי תווים בגופן Segoe MDL2 / Fluent)
+    public const string IcoPrev = "";
+    public const string IcoNext = "";
+    public const string IcoPlay = "";
+    public const string IcoPause = "";
+    public const string IcoSwitch = "";
+    public const string IcoPower = "";
+    public const string IcoRestart = "";
+    public const string IcoSignOut = "";
+    public const string IcoLock = "";
+    public const string IcoSpeaker = "";
+    public const string IcoHeadphones = "";
+    public const string IcoMute = "";
+    public const string IcoMic = "";
+    public const string IcoMicOff = "";
+    public const string IcoCamera = "";
+    public const string IcoBrightness = "";
+    public const string IcoPlug = "";
+    public const string IcoBattery = "";
+    public const string IcoMusic = "";
+
+    private static Brush Frozen(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+
+    private static ResourceDictionary? s_styles;
+
+    /// <summary>הסגנונות של הפלאגין (נבנים פעם אחת).</summary>
+    private static ResourceDictionary Styles => s_styles ??= (ResourceDictionary)XamlReader.Parse("""
+        <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+          <!-- כפתור עגול לאייקון -->
+          <Style x:Key="Round" TargetType="Button">
+            <Setter Property="Foreground" Value="#F2FFFFFF" />
+            <Setter Property="Background" Value="#26FFFFFF" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                  <Grid>
+                    <Ellipse x:Name="Bg" Fill="{TemplateBinding Background}" />
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Grid>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Bg" Property="Fill" Value="#40FFFFFF" />
+                      <Setter TargetName="Bg" Property="Stroke" Value="#50FFFFFF" />
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True">
+                      <Setter TargetName="Bg" Property="Fill" Value="#50FFFFFF" />
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                      <Setter Property="Opacity" Value="0.4" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+          <!-- כפתור מלבני מעוגל עם אייקון וטקסט -->
+          <Style x:Key="Tile" TargetType="Button">
+            <Setter Property="Foreground" Value="#F2FFFFFF" />
+            <Setter Property="Background" Value="#22FFFFFF" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                  <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10"
+                          Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Bd" Property="BorderBrush" Value="#50FFFFFF" />
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True">
+                      <Setter TargetName="Bd" Property="Background" Value="#45FFFFFF" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ResourceDictionary>
+        """);
+
+    /// <summary>סגנון מהמארח (Themes/Glass.xaml), למשל BubbleSlider או BubblePill.</summary>
+    public static Style? HostStyle(string key) => Application.Current?.TryFindResource(key) as Style;
+
+    public static TextBlock Label(string text = "", double size = 12, Brush? brush = null,
+        FontWeight? weight = null, bool ltr = false) => new()
+    {
+        Text = text,
+        FontSize = size,
+        Foreground = brush ?? Text,
+        FontWeight = weight ?? FontWeights.Normal,
+        TextTrimming = TextTrimming.CharacterEllipsis,
+        FlowDirection = ltr ? FlowDirection.LeftToRight : FlowDirection.RightToLeft,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
+
+    public static TextBlock Glyph(string glyph, double size = 14, Brush? brush = null) => new()
+    {
+        Text = glyph,
+        FontFamily = Icons,
+        FontSize = size,
+        Foreground = brush ?? Text,
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center,
+        // אייקונים לא מתהפכים בעברית (חץ "הבא" נשאר חץ ימינה כמו בכל נגן)
+        FlowDirection = FlowDirection.LeftToRight,
+    };
+
+    /// <summary>כפתור עגול עם אייקון.</summary>
+    public static Button RoundButton(string glyph, string tooltip, double size = 32, double glyphSize = 14) => new()
+    {
+        Style = (Style)Styles["Round"],
+        Width = size,
+        Height = size,
+        Content = Glyph(glyph, glyphSize),
+        ToolTip = tooltip,
+        Margin = new Thickness(3, 0, 3, 0),
+    };
+
+    /// <summary>כפתור "אריח": אייקון מעל טקסט.</summary>
+    public static Button Tile(string glyph, string text, out TextBlock textBlock)
+    {
+        textBlock = Label(text, 11);
+        textBlock.HorizontalAlignment = HorizontalAlignment.Center;
+        textBlock.TextAlignment = TextAlignment.Center;
+        var stack = new StackPanel();
+        stack.Children.Add(Glyph(glyph, 18));
+        stack.Children.Add(textBlock);
+        textBlock.Margin = new Thickness(0, 3, 0, 0);
+        return new Button { Style = (Style)Styles["Tile"], Content = stack, Margin = new Thickness(3) };
+    }
+
+    /// <summary>כפתור טקסט קטן (גלולה).</summary>
+    public static Button Chip(string text) => new()
+    {
+        Style = (Style)Styles["Tile"],
+        Content = Label(text, 11),
+        Padding = new Thickness(8, 3, 8, 3),
+        Margin = new Thickness(2),
+    };
+
+    /// <summary>מחוון בעיצוב המארח.</summary>
+    public static Slider Slider(double min = 0, double max = 100)
+    {
+        var s = new System.Windows.Controls.Slider { Minimum = min, Maximum = max, SmallChange = 1, LargeChange = 10 };
+        if (HostStyle("BubbleSlider") is Style st) s.Style = st;
+        return s;
+    }
+
+    /// <summary>מסמן אלמנט שיוצג רק כשהבועה ערה.</summary>
+    public static T Reveal<T>(T el) where T : UIElement
+    {
+        BubbleUi.SetRevealOnActive(el, true);
+        return el;
+    }
+
+    /// <summary>נקודת סטטוס עגולה.</summary>
+    public static System.Windows.Shapes.Ellipse Dot(Brush fill, double size = 9) => new()
+    {
+        Width = size,
+        Height = size,
+        Fill = fill,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
+}

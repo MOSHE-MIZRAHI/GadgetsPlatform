@@ -13,5 +13,8 @@
   "defaultWidth": 200,
   "defaultHeight": 120,
   "allowMultiple": true,
-  "permissions": []
+  "permissions": [],
+  "options": [
+    { "key": "showSeconds", "label": "הצגת שניות", "default": false }
+  ]
 }

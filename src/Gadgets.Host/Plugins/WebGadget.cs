@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -26,10 +27,19 @@ namespace Gadgets.Host.Plugins;
 ///   await gadget.settings.set(key, value)
 ///   gadget.log(message)
 ///   gadget.onActivated(callback) / gadget.onDeactivated(callback)
+///   gadget.onOptionChanged((key, value) => ...)  // מתגים מ-"options" ב-manifest
 ///   gadget.instanceId, gadget.manifest
 /// </summary>
-internal sealed class WebGadget : IGadget
+internal sealed class WebGadget : IGadget, IHasGadgetOptions
 {
+    /// <summary>המתגים מגיעים מה-manifest (המארח ממזג אותם), כאן רק מעבירים שינויים ל-JS.</summary>
+    public IReadOnlyList<GadgetToggleOption> Options => [];
+
+    public void OnOptionChanged(string key, bool value)
+    {
+        if (_ready) Reply(new JsonObject { ["event"] = "option", ["key"] = key, ["value"] = value });
+    }
+
     private static Task<CoreWebView2Environment>? s_env;
     private GadgetContext? _ctx;
     private WebView2CompositionControl? _web;
@@ -131,14 +141,14 @@ internal sealed class WebGadget : IGadget
         return $$"""
         (() => {
           const pending = new Map(); let seq = 0;
-          const listeners = { activated: [], deactivated: [] };
+          const listeners = { activated: [], deactivated: [], option: [] };
           const call = (method, args) => new Promise((resolve, reject) => {
             const id = ++seq; pending.set(id, { resolve, reject });
             window.chrome.webview.postMessage(JSON.stringify({ id, method, ...args }));
           });
           window.chrome.webview.addEventListener('message', ev => {
             const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
-            if (msg.event) { (listeners[msg.event] || []).forEach(f => { try { f(); } catch (e) { console.error(e); } }); return; }
+            if (msg.event) { (listeners[msg.event] || []).forEach(f => { try { f(msg.key, msg.value); } catch (e) { console.error(e); } }); return; }
             const p = pending.get(msg.id); if (!p) return; pending.delete(msg.id);
             msg.error ? p.reject(new Error(msg.error)) : p.resolve(msg.result);
           });
@@ -152,6 +162,7 @@ internal sealed class WebGadget : IGadget
             log: (message) => call('log', { message: String(message) }),
             onActivated: (f) => listeners.activated.push(f),
             onDeactivated: (f) => listeners.deactivated.push(f),
+            onOptionChanged: (f) => listeners.option.push(f),
           });
           document.documentElement.dir = 'rtl';
         })();

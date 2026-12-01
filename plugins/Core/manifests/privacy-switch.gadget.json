@@ -1,0 +1,19 @@
+{
+  "id": "privacy-switch",
+  "name": "פרטיות: מיקרופון ומצלמה",
+  "description": "מי משתמש במיקרופון ובמצלמה, והשתקה/חסימה בלחיצה",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🛡",
+  "category": "מערכת ומדיה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Privacy.PrivacyGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 270,
+  "defaultHeight": 130,
+  "minWidth": 230,
+  "minHeight": 120,
+  "allowMultiple": false,
+  "permissions": [ "privacy", "audio" ]
+}

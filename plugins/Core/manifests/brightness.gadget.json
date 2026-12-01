@@ -1,0 +1,19 @@
+{
+  "id": "brightness",
+  "name": "בהירות מסך",
+  "description": "בהירות למסך המובנה ולמסכים חיצוניים (DDC/CI)",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "☀",
+  "category": "מערכת ומדיה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Display.BrightnessGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 260,
+  "defaultHeight": 110,
+  "minWidth": 220,
+  "minHeight": 100,
+  "allowMultiple": false,
+  "permissions": [ "display" ]
+}

@@ -192,9 +192,9 @@ internal sealed class BubbleManager : IDisposable
     /// <summary>מנסה לייחס חריגה לתוסף ולהציג שגיאה בבועות שלו. מחזיר false אם החריגה לא שייכת לתוסף.</summary>
     public bool TryRouteCrash(Exception ex)
     {
-        var plugin = Catalog.FindByException(ex);
-        if (plugin is null) return false;
-        foreach (var b in _bubbles.Where(b => b.Plugin == plugin).ToList())
+        var plugins = Catalog.FindByException(ex);
+        if (plugins.Count == 0) return false;
+        foreach (var b in _bubbles.Where(b => b.Plugin != null && plugins.Contains(b.Plugin)).ToList())
             b.HandleCrash(ex);
         return true;
     }
