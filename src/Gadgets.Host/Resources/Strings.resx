@@ -70,6 +70,26 @@
   <data name="Panel_LogFile" xml:space="preserve"><value>קובץ היומן</value></data>
   <data name="Panel_Open" xml:space="preserve"><value>פתיחה</value></data>
   <data name="Panel_Hotkey" xml:space="preserve"><value>קיצור מקלדת להצגה/הסתרה של כל הבועות: {0}</value></data>
+  <data name="Panel_RemoveAll" xml:space="preserve"><value>סגירת כל הבועות</value></data>
+  <data name="Panel_DefaultLayer" xml:space="preserve"><value>בועות חדשות נפתחות במצב:</value></data>
+  <data name="Panel_ApplyLayerAll" xml:space="preserve"><value>החלה גם על כל הבועות הפתוחות</value></data>
+  <data name="Panel_StartTour" xml:space="preserve"><value>סיור מהיר בתוכנה</value></data>
+  <data name="Tour_Next" xml:space="preserve"><value>הבא</value></data>
+  <data name="Tour_Back" xml:space="preserve"><value>הקודם</value></data>
+  <data name="Tour_Skip" xml:space="preserve"><value>דילוג</value></data>
+  <data name="Tour_Done" xml:space="preserve"><value>בואו נתחיל</value></data>
+  <data name="Tour_1_Title" xml:space="preserve"><value>ברוכים הבאים 👋</value></data>
+  <data name="Tour_1_Text" xml:space="preserve"><value>גאדג'טים לווינדוס שם על שולחן העבודה בועות זכוכית קטנות. הן מציגות מידע ושולטות במחשב בלחיצה אחת. הסיור לוקח פחות מדקה.</value></data>
+  <data name="Tour_2_Title" xml:space="preserve"><value>17 גאדג'טים מוכנים</value></data>
+  <data name="Tour_2_Text" xml:space="preserve"><value>בעמוד "גאדג'טים" יש נגן מדיה, מצבי חשמל, כיבוי ונעילה, שמע, בהירות, שומר ער ופרטיות. יש גם ניטור מעבד, רשת, כרטיס מסך ודיסקים, וכלים כמו פומודורו, פתקית, היסטוריית לוח, מדף קבצים וממיר יחידות. "הוספה" פותחת בועה במקום פנוי.</value></data>
+  <data name="Tour_3_Title" xml:space="preserve"><value>הבועה</value></data>
+  <data name="Tour_3_Text" xml:space="preserve"><value>במנוחה הבועה שקופה למחצה. ריחוף עכבר או נגיעה מעירים אותה וחושפים את הכפתורים. גוררים אותה לכל מקום, גם למסך אחר, ומשנים גודל עם הידית בפינה.</value></data>
+  <data name="Tour_4_Title" xml:space="preserve"><value>הגדרות לכל בועה</value></data>
+  <data name="Tour_4_Text" xml:space="preserve"><value>גלגל השיניים, לחיצה ימנית או לחיצה ארוכה פותחים את ההגדרות של הבועה: שקיפות, גודל, "תמיד עליון" או "שולחן עבודה בלבד", נעילת מיקום והסרה.</value></data>
+  <data name="Tour_5_Title" xml:space="preserve"><value>ערכות נושא וקיצורי מקלדת</value></data>
+  <data name="Tour_5_Text" xml:space="preserve"><value>שבע ערכות צבע משנות את כל הבועות בבת אחת. בהגדרות בוחרים קיצורי מקלדת. ברירת המחדל: Ctrl+Alt+G מסתיר ומציג את כל הבועות.</value></data>
+  <data name="Tour_6_Title" xml:space="preserve"><value>התוכנה במגש</value></data>
+  <data name="Tour_6_Text" xml:space="preserve"><value>התוכנה רצה ליד השעון בשורת המשימות. לחיצה על האייקון פותחת את החלון הזה, וסגירת החלון לא סוגרת את התוכנה. אפשר לחזור לסיור מעמוד "אודות".</value></data>
   <data name="Panel_Hotkeys" xml:space="preserve"><value>קיצורי מקלדת</value></data>
   <data name="Panel_HotkeyToggle" xml:space="preserve"><value>הצגה/הסתרה של כל הבועות</value></data>
   <data name="Panel_HotkeyPanel" xml:space="preserve"><value>פתיחת לוח הבקרה</value></data>

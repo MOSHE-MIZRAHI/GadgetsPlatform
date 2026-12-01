@@ -1,7 +1,7 @@
 {
   "id": "clipboard-history",
   "name": "היסטוריית לוח",
-  "description": "5 הטקסטים האחרונים שהועתקו, לחיצה מעתיקה שוב",
+  "description": "עד 100 טקסטים אחרונים עם חיפוש, הצמדה וקיצורי מקלדת לפריטים שמורים",
   "version": "1.0.0",
   "author": "Gadgets Platform",
   "icon": "📋",
@@ -10,10 +10,10 @@
   "entry": "Gadgets.Plugins.Core.dll",
   "className": "Gadgets.Plugins.Core.Productivity.ClipboardHistoryGadget",
   "sdkVersion": "1.0",
-  "defaultWidth": 260,
-  "defaultHeight": 230,
-  "minWidth": 220,
-  "minHeight": 160,
+  "defaultWidth": 300,
+  "defaultHeight": 380,
+  "minWidth": 240,
+  "minHeight": 200,
   "allowMultiple": false,
   "permissions": [
     "clipboard"

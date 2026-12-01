@@ -31,6 +31,8 @@ internal sealed class ControlPanelWindow : Window
     private readonly BubbleManager _mgr;
     private readonly TrayIcon _tray;
     private readonly ContentControl _page = new();
+    private Grid _root = null!;
+    private Border? _tour;
     private readonly Dictionary<string, RadioButton> _nav = [];
     private string _current = "gadgets";
 
@@ -47,6 +49,7 @@ internal sealed class ControlPanelWindow : Window
         MinWidth = 700;
         MinHeight = 460;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        WindowState = WindowState.Maximized; // נפתח על כל המסך
         FlowDirection = FlowDirection.RightToLeft;
         FontFamily = (FontFamily)FindResource("UiFont");
         SetResourceReference(BackgroundProperty, "WindowBackground");
@@ -83,6 +86,7 @@ internal sealed class ControlPanelWindow : Window
         };
         Grid.SetColumn(scroll, 1);
         root.Children.Add(scroll);
+        _root = root;
         Content = root;
 
         _mgr.BubblesChanged += OnBubblesChanged;
@@ -155,6 +159,8 @@ internal sealed class ControlPanelWindow : Window
             _tray.ShowBalloon(Loc.Format("Tray_PluginsReloaded", _mgr.Catalog.All.Count, _mgr.Catalog.Errors.Count));
         }));
         tools.Children.Add(Button(Loc.Get("Tray_OpenPluginsFolder"), () => OpenPath(PluginCatalog.UserDirectory, isFolder: true)));
+        if (_mgr.BubbleCount > 0)
+            tools.Children.Add(ConfirmButton(Loc.Get("Panel_RemoveAll"), () => { _mgr.RemoveAllBubbles(); Navigate("gadgets"); }));
         page.Children.Add(tools);
 
         foreach (var group in _mgr.Catalog.All.OrderBy(p => p.Manifest.Category).ThenBy(p => p.Manifest.Name).GroupBy(p => p.Manifest.Category))
@@ -307,6 +313,14 @@ internal sealed class ControlPanelWindow : Window
         touchValue.Text = $"{touch.Value:0}";
         touch.ValueChanged += (_, e) => { touchValue.Text = $"{e.NewValue:0}"; s.TouchIdleSeconds = e.NewValue; Save(); };
         behavior.Children.Add(touch);
+        behavior.Children.Add(new TextBlock { Text = Loc.Get("Panel_DefaultLayer"), FontSize = 13, Margin = new Thickness(0, 10, 0, 6) });
+        behavior.Children.Add(Choice("deflayer", s.DefaultLayer.ToString(),
+            [(BubbleLayer.TopMost.ToString(), "Bubble_Layer_TopMost"), (BubbleLayer.Desktop.ToString(), "Bubble_Layer_Desktop")],
+            v => { s.DefaultLayer = Enum.Parse<BubbleLayer>(v); Save(); }));
+        var applyAll = Button(Loc.Get("Panel_ApplyLayerAll"), () => _mgr.SetLayerForAll(s.DefaultLayer));
+        applyAll.Margin = new Thickness(0, 8, 0, 0);
+        applyAll.HorizontalAlignment = HorizontalAlignment.Left;
+        behavior.Children.Add(applyAll);
         page.Children.Add(Card(behavior));
 
         // קיצורי מקלדת
@@ -433,7 +447,11 @@ internal sealed class ControlPanelWindow : Window
         info.Children.Add(new TextBlock { Text = Loc.Get("AppName"), FontSize = 20, FontWeight = FontWeights.SemiBold });
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
         info.Children.Add(new TextBlock { Text = Loc.Format("Panel_Version", $"{ver?.Major}.{ver?.Minor}.{ver?.Build}"), Foreground = Subtle(), Margin = new Thickness(0, 4, 0, 0) });
+        var tourBtn = Button(Loc.Get("Panel_StartTour"), StartTour, accent: true);
+        tourBtn.HorizontalAlignment = HorizontalAlignment.Left;
+        tourBtn.Margin = new Thickness(0, 12, 0, 0);
         info.Children.Add(new TextBlock { Text = Loc.Get("Panel_Author"), FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 0) });
+        info.Children.Add(tourBtn);
         var toggleKey = HotkeyService.Current?.Get(HotkeyService.ToggleId);
         if (!string.IsNullOrEmpty(toggleKey))
             info.Children.Add(new TextBlock { Text = Loc.Format("Panel_Hotkey", toggleKey), Foreground = Subtle(), Margin = new Thickness(0, 6, 0, 0) });
@@ -579,8 +597,93 @@ internal sealed class ControlPanelWindow : Window
         if (page != null) Navigate(page);
         else Navigate(_current);
         if (!IsVisible) Show();
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Maximized;
         Activate();
+    }
+
+    // =====================================================================
+    // סיור מהיר: שכבה מעל החלון עם כרטיס הסבר לכל שלב
+    // =====================================================================
+
+    private static readonly (string emoji, string page)[] TourSteps =
+        [("🫧", "gadgets"), ("➕", "gadgets"), ("✋", "gadgets"), ("⚙️", "gadgets"), ("🎨", "themes"), ("🔔", "about")];
+
+    public void StartTour()
+    {
+        CloseTour(markDone: false);
+        ShowTourStep(0);
+    }
+
+    private void ShowTourStep(int i)
+    {
+        if (_tour != null) _root.Children.Remove(_tour);
+        var (emoji, page) = TourSteps[i];
+        Navigate(page);
+
+        var card = new Border
+        {
+            Width = 520,
+            CornerRadius = new CornerRadius(20),
+            Padding = new Thickness(32, 28, 32, 24),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 30, ShadowDepth = 0, Opacity = 0.5 },
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "CardFill");
+        var stack = new StackPanel();
+        stack.Children.Add(new TextBlock { Text = emoji, FontSize = 44, FontFamily = new FontFamily("Segoe UI Emoji"), HorizontalAlignment = HorizontalAlignment.Center });
+        stack.Children.Add(new TextBlock { Text = Loc.Get($"Tour_{i + 1}_Title"), FontSize = 22, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 10) });
+        stack.Children.Add(new TextBlock { Text = Loc.Get($"Tour_{i + 1}_Text"), FontSize = 14.5, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, LineHeight = 22, Foreground = Subtle() });
+
+        // נקודות התקדמות
+        var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 18, 0, 16) };
+        for (var d = 0; d < TourSteps.Length; d++)
+        {
+            var dot = new System.Windows.Shapes.Ellipse { Width = d == i ? 10 : 7, Height = d == i ? 10 : 7, Margin = new Thickness(4, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
+            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, d == i ? "AccentBrush" : "TrackBrush");
+            dots.Children.Add(dot);
+        }
+        stack.Children.Add(dots);
+
+        var buttons = new DockPanel();
+        var last = i == TourSteps.Length - 1;
+        var next = Button(Loc.Get(last ? "Tour_Done" : "Tour_Next"), () => { if (last) CloseTour(true); else ShowTourStep(i + 1); }, accent: true);
+        DockPanel.SetDock(next, Dock.Left); // ב-RTL: Left = ימין
+        buttons.Children.Add(next);
+        if (i > 0)
+        {
+            var back = Button(Loc.Get("Tour_Back"), () => ShowTourStep(i - 1));
+            DockPanel.SetDock(back, Dock.Left);
+            buttons.Children.Add(back);
+        }
+        if (!last)
+        {
+            var skip = Button(Loc.Get("Tour_Skip"), () => CloseTour(true));
+            skip.HorizontalAlignment = HorizontalAlignment.Right; // ב-RTL: צד שמאל
+            buttons.Children.Add(skip);
+        }
+        stack.Children.Add(buttons);
+        card.Child = stack;
+
+        _tour = new Border { Background = new SolidColorBrush(Color.FromArgb(0x99, 0, 0, 0)), Child = card };
+        Grid.SetColumnSpan(_tour, 2);
+        _root.Children.Add(_tour);
+        next.Focus();
+    }
+
+    private void CloseTour(bool markDone)
+    {
+        if (_tour != null)
+        {
+            _root.Children.Remove(_tour);
+            _tour = null;
+        }
+        if (markDone && !_mgr.Settings.TourDone)
+        {
+            _mgr.Settings.TourDone = true;
+            Save();
+        }
+        if (markDone) Navigate("gadgets");
     }
 
     /// <summary>סגירה אמיתית (ביציאה מהתוכנה).</summary>

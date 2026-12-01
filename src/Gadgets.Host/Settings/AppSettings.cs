@@ -78,6 +78,12 @@ public sealed class AppSettings
     /// <summary>ציור בתוכנה במקום בכרטיס המסך: חוסך זיכרון (בועות קטנות לא צריכות האצה).</summary>
     public bool LowMemoryRendering { get; set; } = true;
 
+    /// <summary>השכבה של בועה חדשה: תמיד עליון או שולחן עבודה בלבד.</summary>
+    public BubbleLayer DefaultLayer { get; set; } = BubbleLayer.TopMost;
+
+    /// <summary>האם המשתמש כבר ראה (או דילג על) הסיור המהיר.</summary>
+    public bool TourDone { get; set; }
+
     /// <summary>האם זו ההפעלה הראשונה (כדי לפתוח גאדג'ט דוגמה).</summary>
     public bool FirstRunDone { get; set; }
 }

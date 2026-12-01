@@ -95,6 +95,7 @@ internal sealed class BubbleManager : IDisposable
         {
             InstanceId = Guid.NewGuid().ToString("N")[..12],
             GadgetId = plugin.Manifest.Id,
+            Layer = Settings.DefaultLayer,
         };
         Settings.Bubbles.Add(state);
         Store.RequestSave();
@@ -156,6 +157,25 @@ internal sealed class BubbleManager : IDisposable
     {
         foreach (var b in BubblesOf(gadgetId).ToList()) RemoveBubble(b);
     }
+
+    /// <summary>סוגר ומסיר את כל הבועות שעל המסך (מלוח הבקרה).</summary>
+    public void RemoveAllBubbles()
+    {
+        foreach (var b in _bubbles.ToList()) RemoveBubble(b);
+    }
+
+    /// <summary>מחיל שכבה על כל הבועות הקיימות.</summary>
+    public void SetLayerForAll(BubbleLayer layer)
+    {
+        foreach (var b in _bubbles)
+        {
+            b.State.Layer = layer;
+            b.ApplyLayer();
+        }
+        Store.RequestSave();
+    }
+
+    public int BubbleCount => _bubbles.Count;
 
     /// <summary>מחזיר את כל הבועות של גאדג'ט לגודל המקורי.</summary>
     public void ResetScale(string gadgetId)

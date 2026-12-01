@@ -26,7 +26,7 @@ internal sealed class TrayIcon : IDisposable
     private Panel.ControlPanelWindow? _panel;
 
     /// <summary>פותח את לוח הבקרה (יוצר אותו בפעם הראשונה).</summary>
-    public void ShowPanel(string? page = null)
+    public void ShowPanel(string? page = null, bool tour = false)
     {
         if (_panel == null)
         {
@@ -35,6 +35,7 @@ internal sealed class TrayIcon : IDisposable
             _panel.Closed += (_, _) => { _panel = null; MemoryTrimmer.TrimSoon(); };
         }
         _panel.ShowAndFocus(page);
+        if (tour) _panel.StartTour();
     }
 
     public TrayIcon(BubbleManager manager, Action exit)

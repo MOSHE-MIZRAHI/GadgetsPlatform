@@ -80,7 +80,7 @@ public partial class App : Application
             if (_store.Current.Bubbles.Count == 0) _manager.AddGadget("system-monitor");
             _store.RequestSave();
             _tray.ShowBalloon(Loc.Get("Tray_Running"));
-            _tray.ShowPanel("gadgets"); // בהפעלה הראשונה מציגים את לוח הבקרה
+            _tray.ShowPanel("gadgets", tour: !_store.Current.TourDone); // בהפעלה הראשונה: לוח הבקרה וסיור מהיר
         }
 
         MemoryTrimmer.Start();
