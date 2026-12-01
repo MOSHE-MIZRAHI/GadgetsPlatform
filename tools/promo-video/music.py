@@ -1,7 +1,7 @@
-# מוזיקת קצב מקורית לסרטון התדמית: 128 BPM, סינתזה בקוד (ללא דגימות חיצוניות)
+# מוזיקת קצב מקורית לסרטון התדמית: 110 BPM, סינתזה בקוד (ללא דגימות חיצוניות)
 import numpy as np, wave
-SR=44100; BPM=128; BEAT=60/BPM; BAR=4*BEAT
-BARS=12; TAIL=1.2
+SR=44100; BPM=110; BEAT=60/BPM; BAR=4*BEAT
+BARS=12; TAIL=1.6
 N=int((BARS*BAR+TAIL)*SR)
 mix=np.zeros(N); rng=np.random.default_rng(7)
 def add(sig,t,gain=1.0):
@@ -65,7 +65,7 @@ for bar in range(BARS):
 for m in chords[0]+[45]: add(tone(nf(m+12),TAIL+0.3,harm=7,dec=0.7,detune=0.006),BARS*BAR,0.14)
 add(kick(),BARS*BAR,0.9)
 # מאסטר: דחיסה רכה + נרמול + פייד אאוט
-mix=np.tanh(mix*1.4); mix/=np.max(np.abs(mix))*1.05
+mix=np.tanh(mix*1.1); mix/=np.max(np.abs(mix))*1.05
 fade=int(0.6*SR); mix[-fade:]*=np.linspace(1,0,fade)
 st=np.stack([mix,mix],1)
 with wave.open('music.wav','wb') as w:
