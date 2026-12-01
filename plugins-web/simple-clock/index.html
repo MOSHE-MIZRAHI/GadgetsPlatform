@@ -10,14 +10,40 @@
   body { display: flex; flex-direction: column; align-items: center; justify-content: center; }
   #time { font-size: 38px; font-weight: 600; letter-spacing: 1px; direction: ltr; }
   #date { font-size: 13px; color: var(--gadget-subtle, rgba(255,255,255,.75)); margin-top: 2px; }
+  #hdate { font-size: 13px; color: var(--gadget-subtle, rgba(255,255,255,.75)); margin-top: 1px; display: none; }
 </style>
 </head>
 <body>
   <div id="time">--:--</div>
   <div id="date"></div>
+  <div id="hdate"></div>
 <script>
   // window.gadget מוזרק על ידי המארח. ראו docs/ARCHITECTURE.md
   let showSeconds = false;
+  let hebrewDate = false;
+
+  // ---- תאריך עברי: Intl מחשב את הלוח העברי, ואנחנו כותבים את המספרים באותיות (גימטריה) ----
+  const fmtHeb = new Intl.DateTimeFormat('he-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' });
+  function gematria(n) {
+    const ones = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+    const tens = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+    const hundreds = ['', 'ק', 'ר', 'ש', 'ת'];
+    let s = '';
+    let h = Math.floor(n / 100); n %= 100;
+    while (h > 4) { s += 'ת'; h -= 4; }
+    s += hundreds[h];
+    if (n === 15) s += 'טו';
+    else if (n === 16) s += 'טז';
+    else s += tens[Math.floor(n / 10)] + ones[n % 10];
+    // גרש לאות אחת, גרשיים לפני האות האחרונה
+    return s.length === 1 ? s + '׳' : s.slice(0, -1) + '״' + s.slice(-1);
+  }
+  function hebrewDateText(d) {
+    const parts = Object.fromEntries(fmtHeb.formatToParts(d).map(p => [p.type, p.value]));
+    const day = parseInt(parts.day, 10), year = parseInt(parts.year, 10);
+    if (isNaN(day) || isNaN(year)) return fmtHeb.format(d);
+    return `${gematria(day)} ב${parts.month} ${gematria(year % 1000)}`;
+  }
   const fmtDate = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
 
   function tick() {
@@ -26,14 +52,19 @@
     if (showSeconds) opts.second = '2-digit';
     document.getElementById('time').textContent = now.toLocaleTimeString('he-IL', opts);
     document.getElementById('date').textContent = fmtDate.format(now);
+    const h = document.getElementById('hdate');
+    h.style.display = hebrewDate ? 'block' : 'none';
+    if (hebrewDate) h.textContent = hebrewDateText(now);
   }
 
   async function init() {
     if (window.gadget) {
       showSeconds = await gadget.settings.get('showSeconds', false);
+      hebrewDate = await gadget.settings.get('hebrewDate', false);
       // המתג "הצגת שניות" נמצא בלוח ההגדרות של הבועה (מוגדר ב-manifest.json)
       gadget.onOptionChanged((key, value) => {
         if (key === 'showSeconds') { showSeconds = value; tick(); }
+        if (key === 'hebrewDate') { hebrewDate = value; tick(); }
       });
     }
     tick();

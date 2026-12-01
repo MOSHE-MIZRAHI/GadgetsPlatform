@@ -74,6 +74,7 @@
   <data name="Panel_NewGroup" xml:space="preserve"><value>בועה משולבת חדשה</value></data>
   <data name="Panel_GroupPick" xml:space="preserve"><value>בחרו 2 עד 4 גאדג'טים שיוצגו יחד בבועה אחת. כל גאדג'ט שומר על ההגדרות שלו.</value></data>
   <data name="Panel_GroupCreate" xml:space="preserve"><value>יצירת הבועה</value></data>
+  <data name="Panel_GroupLimit" xml:space="preserve"><value>אפשר לשלב עד 4 גאדג'טים בבועה אחת. בטלו בחירה של גאדג'ט אחר כדי להוסיף את זה.</value></data>
   <data name="Panel_GroupsTitle" xml:space="preserve"><value>בועות משולבות</value></data>
   <data name="Panel_GroupAlreadyOpen" xml:space="preserve"><value>הגאדג'ט כבר פתוח, ואפשר להפעיל אותו רק פעם אחת</value></data>
   <data name="Group_Title" xml:space="preserve"><value>בועה משולבת</value></data>

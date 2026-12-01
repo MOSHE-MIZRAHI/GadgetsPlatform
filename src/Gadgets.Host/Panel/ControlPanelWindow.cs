@@ -50,7 +50,9 @@ internal sealed class ControlPanelWindow : Window
         MinHeight = 460;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         WindowState = WindowState.Maximized; // נפתח על כל המסך
-        FlowDirection = FlowDirection.RightToLeft;
+        // החלון עצמו LTR כדי שכפתורי המזעור, ההגדלה והסגירה יישארו בצד ימין כמו בכל חלון ב-Windows;
+        // התוכן בפנים (root) הוא RTL מלא
+        FlowDirection = FlowDirection.LeftToRight;
         FontFamily = (FontFamily)FindResource("UiFont");
         SetResourceReference(BackgroundProperty, "WindowBackground");
         SetResourceReference(ForegroundProperty, "TextBrush");
@@ -90,6 +92,7 @@ internal sealed class ControlPanelWindow : Window
         Grid.SetColumn(scroll, 1);
         root.Children.Add(scroll);
         _root = root;
+        root.FlowDirection = FlowDirection.RightToLeft;
         Content = root;
 
         _mgr.BubblesChanged += OnBubblesChanged;
@@ -198,6 +201,13 @@ internal sealed class ControlPanelWindow : Window
 
         _groupPick.RemoveAll(id => _mgr.Catalog.Find(id) is null);
         Button create = null!;
+        var limitError = new TextBlock
+        {
+            Text = "⚠ " + Loc.Get("Panel_GroupLimit"), FontSize = 13, FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 10), Visibility = Visibility.Collapsed,
+        };
+        limitError.SetResourceReference(TextBlock.ForegroundProperty, "DangerBrush");
+        stack.Children.Add(limitError);
         var picks = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         var boxes = new List<CheckBox>();
         foreach (var p in _mgr.Catalog.All.OrderBy(p => p.Manifest.Category).ThenBy(p => p.Manifest.Name))
@@ -218,11 +228,18 @@ internal sealed class ControlPanelWindow : Window
             var id = m.Id;
             cb.Checked += (_, _) =>
             {
-                if (_groupPick.Count >= 4) { cb.IsChecked = false; return; } // עד 4 גאדג'טים
+                if (_groupPick.Count >= 4)
+                {
+                    // עד 4 גאדג'טים בבועה: מבטלים את הסימון ומציגים הודעה
+                    cb.IsChecked = false;
+                    limitError.Visibility = Visibility.Visible;
+                    return;
+                }
+                limitError.Visibility = Visibility.Collapsed;
                 if (!_groupPick.Contains(id)) _groupPick.Add(id);
                 create.IsEnabled = _groupPick.Count >= 2;
             };
-            cb.Unchecked += (_, _) => { _groupPick.Remove(id); create.IsEnabled = _groupPick.Count >= 2; };
+            cb.Unchecked += (_, _) => { _groupPick.Remove(id); create.IsEnabled = _groupPick.Count >= 2; if (_groupPick.Count < 4) limitError.Visibility = Visibility.Collapsed; };
             boxes.Add(cb);
             picks.Children.Add(cb);
         }
@@ -751,23 +768,28 @@ internal sealed class ControlPanelWindow : Window
         }
         stack.Children.Add(dots);
 
-        var buttons = new DockPanel();
+        // סדר הכפתורים לפי כיוון ההתקדמות בעברית (מימין לשמאל): "הקודם" בימין, "הבא" בשמאל, "דילוג" באמצע
+        var buttons = new DockPanel { LastChildFill = true };
         var last = i == TourSteps.Length - 1;
-        var next = Button(Loc.Get(last ? "Tour_Done" : "Tour_Next"), () => { if (last) CloseTour(true); else ShowTourStep(i + 1); }, accent: true);
-        DockPanel.SetDock(next, Dock.Left); // ב-RTL: Left = ימין
-        buttons.Children.Add(next);
+        var next = Button(Loc.Get(last ? "Tour_Done" : "Tour_Next") + (last ? "" : "  ←"), () => { if (last) CloseTour(true); else ShowTourStep(i + 1); }, accent: true);
+        next.Margin = new Thickness(0);
+        DockPanel.SetDock(next, Dock.Right); // ב-RTL: Right = צד שמאל במסך
         if (i > 0)
         {
-            var back = Button(Loc.Get("Tour_Back"), () => ShowTourStep(i - 1));
-            DockPanel.SetDock(back, Dock.Left);
+            var back = Button("→  " + Loc.Get("Tour_Back"), () => ShowTourStep(i - 1));
+            back.Margin = new Thickness(0);
+            DockPanel.SetDock(back, Dock.Left); // ב-RTL: Left = צד ימין במסך
             buttons.Children.Add(back);
         }
+        buttons.Children.Add(next);
         if (!last)
         {
             var skip = Button(Loc.Get("Tour_Skip"), () => CloseTour(true));
-            skip.HorizontalAlignment = HorizontalAlignment.Right; // ב-RTL: צד שמאל
+            skip.HorizontalAlignment = HorizontalAlignment.Center;
+            skip.Margin = new Thickness(0);
             buttons.Children.Add(skip);
         }
+        else buttons.Children.Add(new Border());
         stack.Children.Add(buttons);
         card.Child = stack;
 

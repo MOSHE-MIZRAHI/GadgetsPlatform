@@ -2,7 +2,7 @@
   // דוגמה לתוסף HTML/JS. רץ בתוך WebView2 בתוך הבועה.
   "id": "simple-clock",
   "name": "שעון (דוגמת HTML)",
-  "description": "דוגמה לתוסף web: שעה ותאריך עבריים",
+  "description": "שעה ותאריך, ואפשר להוסיף גם תאריך עברי (בהגדרות הבועה)",
   "version": "1.0.0",
   "author": "Gadgets Platform",
   "icon": "🕒",
@@ -11,10 +11,11 @@
   "entry": "index.html",
   "sdkVersion": "1.0",
   "defaultWidth": 200,
-  "defaultHeight": 120,
+  "defaultHeight": 136,
   "allowMultiple": true,
   "permissions": [],
   "options": [
-    { "key": "showSeconds", "label": "הצגת שניות", "default": false }
+    { "key": "showSeconds", "label": "הצגת שניות", "default": false },
+    { "key": "hebrewDate", "label": "הצגת תאריך עברי", "default": false }
   ]
 }
