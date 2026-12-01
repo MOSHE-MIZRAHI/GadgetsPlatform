@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+  /* רקע שקוף: הזכוכית של הבועה נראית מאחור */
+  html, body { margin: 0; height: 100%; background: transparent; color: #fff;
+               font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; user-select: none; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #time { font-size: 38px; font-weight: 600; letter-spacing: 1px; direction: ltr; }
+  #date { font-size: 13px; opacity: .75; margin-top: 2px; }
+  #toggle { margin-top: 6px; font-size: 11px; color: #fff; background: rgba(255,255,255,.15);
+            border: 0; border-radius: 8px; padding: 3px 10px; cursor: pointer;
+            opacity: 0; transition: opacity .2s; }
+  body.active #toggle { opacity: 1; }
+</style>
+</head>
+<body>
+  <div id="time">--:--</div>
+  <div id="date"></div>
+  <button id="toggle">שניות</button>
+<script>
+  // window.gadget מוזרק על ידי המארח. ראו docs/ARCHITECTURE.md
+  let showSeconds = false;
+  const fmtDate = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  function tick() {
+    const now = new Date();
+    const opts = { hour: '2-digit', minute: '2-digit', hour12: false };
+    if (showSeconds) opts.second = '2-digit';
+    document.getElementById('time').textContent = now.toLocaleTimeString('he-IL', opts);
+    document.getElementById('date').textContent = fmtDate.format(now);
+  }
+
+  async function init() {
+    if (window.gadget) {
+      showSeconds = await gadget.settings.get('showSeconds', false);
+      gadget.onActivated(() => document.body.classList.add('active'));
+      gadget.onDeactivated(() => document.body.classList.remove('active'));
+    }
+    document.getElementById('toggle').onclick = async () => {
+      showSeconds = !showSeconds;
+      tick();
+      if (window.gadget) await gadget.settings.set('showSeconds', showSeconds);
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+  init();
+</script>
+</body>
+</html>

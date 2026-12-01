@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>גאדג'טים לווינדוס</value></data>
+  <data name="Tray_AddGadget" xml:space="preserve"><value>הוספת גאדג'ט</value></data>
+  <data name="Tray_NoGadgets" xml:space="preserve"><value>(לא נמצאו גאדג'טים)</value></data>
+  <data name="Tray_ShowAll" xml:space="preserve"><value>הצגת כל הבועות</value></data>
+  <data name="Tray_HideAll" xml:space="preserve"><value>הסתרת כל הבועות</value></data>
+  <data name="Tray_ReloadPlugins" xml:space="preserve"><value>טעינת תוספים מחדש</value></data>
+  <data name="Tray_OpenPluginsFolder" xml:space="preserve"><value>פתיחת תיקיית התוספים</value></data>
+  <data name="Tray_RunAtStartup" xml:space="preserve"><value>הפעלה עם עליית Windows</value></data>
+  <data name="Tray_HideOnFullscreen" xml:space="preserve"><value>הסתרת בועות כשאפליקציה במסך מלא</value></data>
+  <data name="Tray_SnapToEdges" xml:space="preserve"><value>הצמדה לקצוות ולבועות אחרות</value></data>
+  <data name="Tray_Options" xml:space="preserve"><value>אפשרויות</value></data>
+  <data name="Tray_ExportSettings" xml:space="preserve"><value>ייצוא הגדרות…</value></data>
+  <data name="Tray_ImportSettings" xml:space="preserve"><value>ייבוא הגדרות…</value></data>
+  <data name="Tray_OpenLog" xml:space="preserve"><value>פתיחת קובץ היומן</value></data>
+  <data name="Tray_Exit" xml:space="preserve"><value>יציאה</value></data>
+  <data name="Tray_HotkeyHint" xml:space="preserve"><value>קיצור להצגה/הסתרה: Ctrl+Alt+G</value></data>
+  <data name="Tray_PluginsReloaded" xml:space="preserve"><value>נטענו {0} תוספים. {1} שגיאות.</value></data>
+  <data name="Tray_Running" xml:space="preserve"><value>הגאדג'טים פועלים. לחיצה ימנית על האייקון לתפריט.</value></data>
+  <data name="Tray_ImportDone" xml:space="preserve"><value>ההגדרות יובאו. הבועות נטענו מחדש.</value></data>
+  <data name="Tray_ImportFailed" xml:space="preserve"><value>ייבוא ההגדרות נכשל: {0}</value></data>
+  <data name="Tray_ExportDone" xml:space="preserve"><value>ההגדרות נשמרו אל {0}</value></data>
+  <data name="Tray_HotkeyFailed" xml:space="preserve"><value>לא ניתן לרשום את קיצור המקלדת Ctrl+Alt+G (אולי תפוס על ידי תוכנה אחרת).</value></data>
+  <data name="Bubble_Settings" xml:space="preserve"><value>הגדרות</value></data>
+  <data name="Bubble_IdleOpacity" xml:space="preserve"><value>שקיפות במנוחה</value></data>
+  <data name="Bubble_Layer" xml:space="preserve"><value>שכבה</value></data>
+  <data name="Bubble_Layer_TopMost" xml:space="preserve"><value>תמיד עליון</value></data>
+  <data name="Bubble_Layer_Desktop" xml:space="preserve"><value>שולחן עבודה בלבד</value></data>
+  <data name="Bubble_Lock" xml:space="preserve"><value>נעילת מיקום</value></data>
+  <data name="Bubble_Remove" xml:space="preserve"><value>הסרת הגאדג'ט</value></data>
+  <data name="Bubble_RemoveConfirm" xml:space="preserve"><value>לאשר? ({0})</value></data>
+  <data name="Bubble_Close" xml:space="preserve"><value>סגירה</value></data>
+  <data name="Bubble_Crashed" xml:space="preserve"><value>הגאדג'ט נתקל בשגיאה</value></data>
+  <data name="Bubble_Restart" xml:space="preserve"><value>הפעלה מחדש</value></data>
+  <data name="Bubble_LoadFailed" xml:space="preserve"><value>טעינת הגאדג'ט נכשלה</value></data>
+  <data name="Bubble_Permissions" xml:space="preserve"><value>הרשאות: {0}</value></data>
+  <data name="Bubble_NoPermissions" xml:space="preserve"><value>ללא הרשאות מיוחדות</value></data>
+  <data name="Perm_system.performance" xml:space="preserve"><value>נתוני ביצועים</value></data>
+  <data name="Perm_clipboard" xml:space="preserve"><value>לוח העריכה</value></data>
+  <data name="Perm_network" xml:space="preserve"><value>רשת</value></data>
+  <data name="Perm_media" xml:space="preserve"><value>מדיה</value></data>
+  <data name="Perm_power" xml:space="preserve"><value>חשמל והפעלה</value></data>
+  <data name="Perm_audio" xml:space="preserve"><value>שמע</value></data>
+  <data name="Perm_display" xml:space="preserve"><value>תצוגה</value></data>
+  <data name="Perm_filesystem" xml:space="preserve"><value>קבצים</value></data>
+  <data name="Error_PluginLoad" xml:space="preserve"><value>שגיאה בטעינת התוסף '{0}': {1}</value></data>
+  <data name="Error_AlreadyRunning" xml:space="preserve"><value>התוכנה כבר פועלת. האייקון נמצא במגש המערכת.</value></data>
+  <data name="Dialog_JsonFilter" xml:space="preserve"><value>קובצי הגדרות (*.json)|*.json</value></data>
+  <data name="Web_MissingRuntime" xml:space="preserve"><value>רכיב WebView2 אינו מותקן במחשב. אפשר להוריד אותו מאתר Microsoft.</value></data>
+</root>

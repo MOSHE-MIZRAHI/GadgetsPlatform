@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- המארח: אפליקציית המגש, מנוע הבועות וטוען התוספים -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Gadgets.Host</RootNamespace>
+    <AssemblyName>Gadgets</AssemblyName>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NeutralLanguage>he-IL</NeutralLanguage>
+    <!-- נמנעים מהתנגשות שמות בין WinForms ל-WPF ב-using גלובלי -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- את ה-DPI קובע app.manifest (WPF), לא WinForms -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650.58" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Gadgets.Sdk\Gadgets.Sdk.csproj" />
+    <!-- תוספים מובנים: נבנים לפני המארח ומועתקים אל plugins\ (לא מקושרים כהפניה) -->
+    <ProjectReference Include="..\..\plugins\SystemMonitor\Gadgets.Plugins.SystemMonitor.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\Strings.resx">
+      <LogicalName>Gadgets.Host.Resources.Strings.resources</LogicalName>
+    </EmbeddedResource>
+    <!-- תוספי HTML לדוגמה מועתקים כמו שהם -->
+    <None Include="..\..\plugins-web\**\*" LinkBase="plugins" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- העתקת התוספים המובנים (DLL) לתיקיית plugins\ בפלט וב-publish -->
+  <ItemGroup>
+    <BuiltInPlugin Include="system-monitor" ProjectDir="..\..\plugins\SystemMonitor\" />
+  </ItemGroup>
+
+  <Target Name="CopyBuiltInPlugins" AfterTargets="Build">
+    <ItemGroup>
+      <_PluginFiles Include="%(BuiltInPlugin.ProjectDir)bin\$(Configuration)\$(TargetFramework)\**\*"
+                    Exclude="%(BuiltInPlugin.ProjectDir)bin\$(Configuration)\$(TargetFramework)\**\Gadgets.Sdk.*;%(BuiltInPlugin.ProjectDir)bin\$(Configuration)\$(TargetFramework)\**\Microsoft.Windows.SDK.NET.dll;%(BuiltInPlugin.ProjectDir)bin\$(Configuration)\$(TargetFramework)\**\WinRT.Runtime.dll">
+        <!-- ספריות שהמארח כבר טוען לא מועתקות לתיקיית התוסף -->
+        <PluginId>%(BuiltInPlugin.Identity)</PluginId>
+      </_PluginFiles>
+    </ItemGroup>
+    <Copy SourceFiles="@(_PluginFiles)" DestinationFiles="@(_PluginFiles->'$(OutDir)plugins\%(PluginId)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishBuiltInPlugins" AfterTargets="Publish">
+    <ItemGroup>
+      <_PubPluginFiles Include="$(OutDir)plugins\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PubPluginFiles)" DestinationFiles="@(_PubPluginFiles->'$(PublishDir)plugins\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

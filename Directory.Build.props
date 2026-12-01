@@ -1,0 +1,17 @@
+<Project>
+  <!-- הגדרות משותפות לכל הפרויקטים בפתרון -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <!-- מאפשר בנייה גם ממחשב שאינו Windows (למשל CI). הריצה עצמה דורשת Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Company>Gadgets Platform</Company>
+    <Version>0.2.0</Version>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+</Project>

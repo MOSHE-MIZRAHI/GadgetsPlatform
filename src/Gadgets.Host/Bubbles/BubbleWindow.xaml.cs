@@ -1,0 +1,773 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using Gadgets.Host.Interop;
+using Gadgets.Host.Localization;
+using Gadgets.Host.Plugins;
+using Gadgets.Host.Services;
+using Gadgets.Host.Settings;
+using Gadgets.Sdk;
+using static Gadgets.Host.Interop.NativeMethods;
+
+namespace Gadgets.Host.Bubbles;
+
+/// <summary>
+/// חלון "בועה" אחד: מיכל הזכוכית שבתוכו רץ גאדג'ט.
+/// אחראי על: שקיפות והתעוררות, גרירה (עכבר ומגע) והצמדה, שכבות (עליון/שולחן עבודה),
+/// לוח הגדרות פנימי, ובידוד קריסות של הגאדג'ט.
+/// </summary>
+public partial class BubbleWindow : Window
+{
+    // ---------- קבועים ----------
+    private const double SettingsMinWidth = 236;
+    private const double SettingsMinHeight = 290;
+    private const int DragThresholdPx = 5;
+    private static readonly TimeSpan WakeDuration = TimeSpan.FromMilliseconds(180);
+    private static readonly TimeSpan SleepDuration = TimeSpan.FromMilliseconds(450);
+    private const int WM_MOUSEACTIVATE = 0x0021;
+    private const int MA_NOACTIVATE = 3;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out POINT pt);
+    [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+
+    // ---------- מצב ----------
+    private readonly BubbleManager _mgr;
+    internal BubbleState State { get; }
+    internal PluginInfo? Plugin { get; private set; }
+    internal IntPtr Hwnd { get; private set; }
+
+    private IGadget? _gadget;
+    private GadgetContext? _ctx;
+    private GadgetSettingsStore? _gadgetSettings;
+
+    public bool IsBubbleActive { get; private set; }
+    private bool _settingsOpen;
+    private Size? _sizeBeforeSettings;
+    private bool _uiInit;
+    private bool _allowClose;
+    private bool _crashed;
+
+    // גרירה
+    private bool _pressing, _dragging;
+    private Point _pressScreen;
+    private RECT _startRect;
+    private TouchDevice? _touch;
+
+    // שכבת שולחן עבודה במצב BottomMost
+    private bool _forceBottom;
+    private bool _raisedAboveDesktop;
+
+    // טיימרים
+    private readonly DispatcherTimer _leaveTimer;
+    private readonly DispatcherTimer _touchIdleTimer;
+    private readonly DispatcherTimer _longPressTimer;
+    private readonly DispatcherTimer _removeTimer;
+    private int _removeCountdown;
+
+    internal BubbleWindow(BubbleManager manager, BubbleState state, PluginInfo? plugin)
+    {
+        _mgr = manager;
+        State = state;
+        Plugin = plugin;
+        InitializeComponent();
+
+        var m = plugin?.Manifest;
+        Width = state.Width ?? m?.DefaultWidth ?? 200;
+        Height = state.Height ?? m?.DefaultHeight ?? 200;
+        Opacity = Math.Clamp(state.IdleOpacity, 0.2, 1.0);
+        Title = m?.Name ?? state.GadgetId;
+
+        _leaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        _leaveTimer.Tick += (_, _) =>
+        {
+            _leaveTimer.Stop();
+            if (!IsMouseOver && !_settingsOpen && !_pressing) Sleep();
+        };
+
+        _touchIdleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Max(1, _mgr.Settings.TouchIdleSeconds)) };
+        _touchIdleTimer.Tick += (_, _) =>
+        {
+            _touchIdleTimer.Stop();
+            if (!_settingsOpen && !_pressing) Sleep();
+        };
+
+        _longPressTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(650) };
+        _longPressTimer.Tick += (_, _) =>
+        {
+            _longPressTimer.Stop();
+            if (_pressing && !_dragging)
+            {
+                EndPress(save: false);
+                OpenSettings();
+            }
+        };
+
+        _removeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _removeTimer.Tick += (_, _) =>
+        {
+            _removeCountdown--;
+            if (_removeCountdown <= 0) DisarmRemove();
+            else RemoveButton.Content = Loc.Format("Bubble_RemoveConfirm", _removeCountdown);
+        };
+
+        SourceInitialized += OnSourceInitialized;
+        Loaded += (_, _) => LoadGadget();
+        SizeChanged += (_, _) => UpdateRegion();
+        DpiChanged += (_, _) => UpdateRegion();
+
+        MouseEnter += OnMouseEnterBubble;
+        MouseLeave += OnMouseLeaveBubble;
+        MouseLeftButtonDown += OnMouseDown;
+        MouseMove += OnMouseMoveBubble;
+        MouseLeftButtonUp += (_, e) => { if (_pressing && _touch is null) { EndPress(save: true); ReleaseMouseCapture(); e.Handled = true; } };
+        LostMouseCapture += (_, _) => { if (_pressing && _touch is null) EndPress(save: true); };
+        MouseRightButtonUp += OnRightClick;
+
+        PreviewTouchDown += (_, _) => { _touchIdleTimer.Stop(); Wake(); };
+        PreviewTouchUp += (_, _) => { _touchIdleTimer.Stop(); _touchIdleTimer.Start(); };
+        TouchDown += OnTouchDown;
+        TouchMove += OnTouchMove;
+        TouchUp += OnTouchUp;
+        LostTouchCapture += (_, e) => { if (e.TouchDevice == _touch) EndPress(save: true); };
+    }
+
+    // =====================================================================
+    // אתחול חלון
+    // =====================================================================
+
+    private void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        Hwnd = new WindowInteropHelper(this).Handle;
+
+        // חלון כלי: לא מופיע ב-Alt+Tab ובשורת המשימות
+        var ex = GetWindowLongPtr(Hwnd, GWL_EXSTYLE).ToInt64();
+        ex = (ex | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW;
+        SetWindowLongPtr(Hwnd, GWL_EXSTYLE, new IntPtr(ex));
+
+        HwndSource.FromHwnd(Hwnd)?.AddHook(WndProc);
+
+        GlassEffect.Apply(Hwnd, _mgr.Settings.Glass);
+        RestorePosition();
+        ApplyLayer();
+        UpdateRegion();
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        switch (msg)
+        {
+            case WM_WINDOWPOSCHANGING when _forceBottom && !_raisedAboveDesktop:
+                // אסטרטגיית BottomMost: כל ניסיון לשנות סדר Z מוחלף ב"לתחתית"
+                var pos = Marshal.PtrToStructure<WINDOWPOS>(lParam);
+                if ((pos.flags & SWP_NOZORDER) == 0)
+                {
+                    pos.hwndInsertAfter = HWND_BOTTOM;
+                    Marshal.StructureToPtr(pos, lParam, false);
+                }
+                break;
+
+            case WM_MOUSEACTIVATE:
+                // לחיצה על בועה לא "גונבת" את הפוקוס מהאפליקציה הפעילה,
+                // אלא אם לוחצים על שדה טקסט או תוכן web שצריך מקלדת
+                if (!CursorIsOverTextInput())
+                {
+                    handled = true;
+                    return new IntPtr(MA_NOACTIVATE);
+                }
+                break;
+        }
+        return IntPtr.Zero;
+    }
+
+    private bool CursorIsOverTextInput()
+    {
+        if (!GetCursorPos(out var p)) return false;
+        var local = PointFromScreen(new Point(p.X, p.Y));
+        var hit = InputHitTest(local) as DependencyObject;
+        for (var d = hit; d != null && d != this; d = GetParent(d))
+        {
+            if (d is TextBoxBase or PasswordBox) return true;
+            if (d.GetType().Name.StartsWith("WebView2", StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>מחיל חיתוך פינות מעוגלות בגודל הפיזי הנוכחי.</summary>
+    private void UpdateRegion()
+    {
+        if (Hwnd == IntPtr.Zero || _mgr.Settings.Glass == GlassMode.None) return;
+        if (!GetWindowRect(Hwnd, out var r)) return;
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var radius = (int)Math.Round((double)FindResource("BubbleRadiusValue") * scale);
+        GlassEffect.ApplyRoundedRegion(Hwnd, r.Width, r.Height, radius);
+    }
+
+    // =====================================================================
+    // מיקום
+    // =====================================================================
+
+    private void RestorePosition()
+    {
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        int w = (int)Math.Round(Width * scale), h = (int)Math.Round(Height * scale);
+
+        if (State.X is int x && State.Y is int y && IsOnSomeScreen(x, y, w, h))
+        {
+            MoveToPx(x, y);
+            return;
+        }
+
+        // מיקום ברירת מחדל: בצד ימין של המסך הראשי, במדרגות כדי שבועות חדשות לא יסתירו זו את זו
+        var wa = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
+        var i = _mgr.NextCascadeIndex();
+        var nx = wa.Right - w - 40 - (i / 6) * (w + 20);
+        var ny = wa.Top + 40 + (i % 6) * 40;
+        MoveToPx(Math.Max(wa.Left, nx), Math.Min(ny, wa.Bottom - h));
+        SavePosition();
+    }
+
+    private static bool IsOnSomeScreen(int x, int y, int w, int h)
+    {
+        var rect = new System.Drawing.Rectangle(x, y, w, h);
+        foreach (var s in System.Windows.Forms.Screen.AllScreens)
+        {
+            var inter = System.Drawing.Rectangle.Intersect(s.WorkingArea, rect);
+            if (inter.Width >= 40 && inter.Height >= 40) return true;
+        }
+        return false;
+    }
+
+    private void MoveToPx(int x, int y) =>
+        SetWindowPos(Hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+
+    private void SavePosition()
+    {
+        if (Hwnd == IntPtr.Zero || !GetWindowRect(Hwnd, out var r)) return;
+        State.X = r.Left;
+        State.Y = r.Top;
+        _mgr.Store.RequestSave();
+    }
+
+    /// <summary>מלבן הבועה בפיקסלים פיזיים (לחישובי הצמדה של בועות אחרות).</summary>
+    internal RECT? PixelRect => Hwnd != IntPtr.Zero && IsVisible && GetWindowRect(Hwnd, out var r) ? r : null;
+
+    /// <summary>אם הבועה בורחת מגבולות המסך (למשל אחרי הגדלה), מזיזים אותה פנימה.</summary>
+    private void KeepOnScreen()
+    {
+        if (!GetWindowRect(Hwnd, out var r)) return;
+        var wa = System.Windows.Forms.Screen.FromHandle(Hwnd).WorkingArea;
+        int x = Math.Clamp(r.Left, wa.Left, Math.Max(wa.Left, wa.Right - r.Width));
+        int y = Math.Clamp(r.Top, wa.Top, Math.Max(wa.Top, wa.Bottom - r.Height));
+        if (x != r.Left || y != r.Top) MoveToPx(x, y);
+    }
+
+    // =====================================================================
+    // שכבות: תמיד עליון / שולחן עבודה בלבד
+    // =====================================================================
+
+    internal void ApplyLayer()
+    {
+        if (Hwnd == IntPtr.Zero) return;
+        _forceBottom = false;
+        _raisedAboveDesktop = false;
+
+        if (State.Layer == BubbleLayer.TopMost)
+        {
+            DesktopLayer.SetOwner(Hwnd, IntPtr.Zero);
+            Topmost = true;
+            DesktopLayer.SetTopMost(Hwnd, true);
+            return;
+        }
+
+        Topmost = false;
+        DesktopLayer.SetTopMost(Hwnd, false);
+
+        if (_mgr.Settings.DesktopStrategy == DesktopStrategy.DesktopOwner)
+        {
+            var host = DesktopLayer.FindDesktopIconHost();
+            if (host != IntPtr.Zero)
+            {
+                DesktopLayer.SetOwner(Hwnd, host);
+                return;
+            }
+            Logger.Warn("חלון שולחן העבודה לא נמצא, עוברים לחלופה BottomMost");
+        }
+
+        DesktopLayer.SetOwner(Hwnd, IntPtr.Zero);
+        _forceBottom = true;
+        DesktopLayer.SendToBottom(Hwnd);
+    }
+
+    /// <summary>במצב BottomMost: שולחן העבודה קיבל/איבד פוקוס (Win+D, לחיצה על הרקע).</summary>
+    internal void OnDesktopForeground(bool desktopIsForeground)
+    {
+        if (!_forceBottom) return;
+        _raisedAboveDesktop = desktopIsForeground;
+        if (desktopIsForeground) DesktopLayer.BringAboveDesktop(Hwnd);
+        else DesktopLayer.SendToBottom(Hwnd);
+    }
+
+    /// <summary>מחזק "תמיד עליון" (אפליקציות אחרות עלולות לדחוף את עצמן מעלינו).</summary>
+    internal void ReassertTopMost()
+    {
+        if (State.Layer == BubbleLayer.TopMost && Hwnd != IntPtr.Zero && IsVisible)
+            DesktopLayer.SetTopMost(Hwnd, true);
+    }
+
+    // =====================================================================
+    // טעינת הגאדג'ט ובידוד קריסות
+    // =====================================================================
+
+    private void LoadGadget()
+    {
+        if (Plugin is null)
+        {
+            ShowError(Loc.Get("Bubble_LoadFailed"), State.GadgetId);
+            return;
+        }
+        try
+        {
+            _gadgetSettings ??= new GadgetSettingsStore(State.InstanceId);
+            _ctx = new GadgetContext(Plugin.Manifest, State.InstanceId, _gadgetSettings, _mgr.Services, Dispatcher,
+                isActive: () => IsBubbleActive,
+                isHostHidden: () => _mgr.IsHidden,
+                requestSize: ResizeBubble);
+
+            _gadget = _mgr.Catalog.CreateInstance(Plugin);
+            _gadget.Initialize(_ctx);
+            var view = _gadget.CreateView();
+            GadgetHost.Content = view;
+            ErrorPanel.Visibility = Visibility.Collapsed;
+            _crashed = false;
+
+            // אלמנטים שמסומנים RevealOnActive מוסתרים עד ההתעוררות
+            Dispatcher.BeginInvoke(() => SetRevealed(IsBubbleActive, animate: false), DispatcherPriority.Loaded);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"טעינת הגאדג'ט {State.GadgetId} נכשלה", ex);
+            DisposeGadget();
+            ShowError(Loc.Get("Bubble_LoadFailed"), ex.Message);
+        }
+    }
+
+    /// <summary>נקרא על ידי המנהל כשחריגה לא מטופלת יוחסה לתוסף של הבועה הזו.</summary>
+    internal void HandleCrash(Exception ex)
+    {
+        if (_crashed) return;
+        _crashed = true;
+        Logger.Error($"הגאדג'ט {State.GadgetId} ({State.InstanceId}) קרס", ex);
+        DisposeGadget();
+        ShowError(Loc.Get("Bubble_Crashed"), ex.Message);
+    }
+
+    private void ShowError(string title, string details)
+    {
+        GadgetHost.Content = null;
+        ErrorTitle.Text = title;
+        ErrorDetails.Text = details;
+        ErrorPanel.Visibility = Visibility.Visible;
+    }
+
+    private void RestartGadget_Click(object sender, RoutedEventArgs e)
+    {
+        DisposeGadget();
+        // אם התוסף עודכן בדיסק, ננסה לקחת את הגרסה מהקטלוג
+        Plugin = _mgr.Catalog.Find(State.GadgetId) ?? Plugin;
+        LoadGadget();
+    }
+
+    private void DisposeGadget()
+    {
+        var g = _gadget;
+        _gadget = null;
+        GadgetHost.Content = null;
+        if (g is null) return;
+        try { g.Dispose(); }
+        catch (Exception ex) { Logger.Error($"Dispose של {State.GadgetId} נכשל", ex); }
+    }
+
+    /// <summary>קורא לקוד של התוסף בצורה מוגנת: חריגה מסמנת את הבועה כקורסת במקום להפיל את המארח.</summary>
+    private void SafeGadgetCall(Action<IGadget> call)
+    {
+        if (_gadget is null) return;
+        try { call(_gadget); }
+        catch (Exception ex) { HandleCrash(ex); }
+    }
+
+    private void ResizeBubble(double w, double h)
+    {
+        if (_settingsOpen) { _sizeBeforeSettings = new Size(w, h); return; }
+        Width = w;
+        Height = h;
+        State.Width = w;
+        State.Height = h;
+        _mgr.Store.RequestSave();
+        Dispatcher.BeginInvoke(KeepOnScreen, DispatcherPriority.Background);
+    }
+
+    // =====================================================================
+    // התעוררות ומנוחה
+    // =====================================================================
+
+    private void OnMouseEnterBubble(object sender, MouseEventArgs e)
+    {
+        if (e.StylusDevice != null) return; // מגע מטופל בנפרד
+        _leaveTimer.Stop();
+        Wake();
+    }
+
+    private void OnMouseLeaveBubble(object sender, MouseEventArgs e)
+    {
+        if (e.StylusDevice != null) return;
+        _leaveTimer.Stop();
+        _leaveTimer.Start(); // השהיה קצרה מונעת הבהוב כשהעכבר עובר על הקצה
+    }
+
+    internal void Wake()
+    {
+        if (IsBubbleActive) return;
+        IsBubbleActive = true;
+        Animate(this, OpacityProperty, 1.0, WakeDuration);
+        Animate(GlowLayer, OpacityProperty, 1.0, WakeDuration);
+        Animate(GearButton, OpacityProperty, 1.0, WakeDuration);
+        GearButton.IsHitTestVisible = true;
+        SetRevealed(true, animate: true);
+        SafeGadgetCall(g => g.OnActivated());
+    }
+
+    internal void Sleep()
+    {
+        if (!IsBubbleActive) return;
+        IsBubbleActive = false;
+        Animate(this, OpacityProperty, Math.Clamp(State.IdleOpacity, 0.2, 1.0), SleepDuration);
+        Animate(GlowLayer, OpacityProperty, 0.0, SleepDuration);
+        Animate(GearButton, OpacityProperty, 0.0, SleepDuration);
+        GearButton.IsHitTestVisible = false;
+        SetRevealed(false, animate: true);
+        SafeGadgetCall(g => g.OnDeactivated());
+    }
+
+    private static void Animate(UIElement target, DependencyProperty prop, double to, TimeSpan duration)
+    {
+        var anim = new DoubleAnimation(to, new Duration(duration))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        };
+        target.BeginAnimation(prop, anim, HandoffBehavior.SnapshotAndReplace);
+    }
+
+    /// <summary>מציג/מסתיר אלמנטים של הגאדג'ט שסומנו BubbleUi.RevealOnActive.</summary>
+    private void SetRevealed(bool revealed, bool animate)
+    {
+        if (GadgetHost.Content is not DependencyObject root) return;
+        foreach (var el in Descendants(root).OfType<UIElement>().Where(BubbleUi.GetRevealOnActive))
+        {
+            el.IsHitTestVisible = revealed;
+            if (animate) Animate(el, OpacityProperty, revealed ? 1 : 0, revealed ? WakeDuration : SleepDuration);
+            else { el.BeginAnimation(OpacityProperty, null); el.Opacity = revealed ? 1 : 0; }
+        }
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        var stack = new Stack<DependencyObject>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            var d = stack.Pop();
+            yield return d;
+            if (d is Visual or System.Windows.Media.Media3D.Visual3D)
+                for (int i = VisualTreeHelper.GetChildrenCount(d) - 1; i >= 0; i--)
+                    stack.Push(VisualTreeHelper.GetChild(d, i));
+        }
+    }
+
+    // =====================================================================
+    // גרירה (עכבר ומגע) והצמדה
+    // =====================================================================
+
+    private static DependencyObject? GetParent(DependencyObject d) =>
+        d is Visual or System.Windows.Media.Media3D.Visual3D
+            ? VisualTreeHelper.GetParent(d) ?? LogicalTreeHelper.GetParent(d)
+            : LogicalTreeHelper.GetParent(d);
+
+    /// <summary>האם הלחיצה נפלה על פקד אינטראקטיבי (ואז לא גוררים).</summary>
+    private bool IsInteractive(object? source)
+    {
+        for (var d = source as DependencyObject; d != null && d != this; d = GetParent(d))
+        {
+            if (d is ButtonBase or TextBoxBase or PasswordBox or Slider or ScrollBar or Thumb or ComboBox)
+                return true;
+            if (BubbleUi.GetNoDrag(d)) return true;
+            if (d.GetType().Name.StartsWith("WebView2", StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
+    private void OnMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.StylusDevice != null || IsInteractive(e.OriginalSource)) return;
+        BeginPress(PointToScreen(e.GetPosition(this)));
+        CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void OnMouseMoveBubble(object sender, MouseEventArgs e)
+    {
+        if (!_pressing || _touch != null || e.LeftButton != MouseButtonState.Pressed) return;
+        ContinuePress(PointToScreen(e.GetPosition(this)));
+    }
+
+    private void OnTouchDown(object? sender, TouchEventArgs e)
+    {
+        if (_pressing || IsInteractive(e.OriginalSource)) return;
+        _touch = e.TouchDevice;
+        BeginPress(PointToScreen(e.GetTouchPoint(this).Position));
+        CaptureTouch(e.TouchDevice);
+        e.Handled = true;
+    }
+
+    private void OnTouchMove(object? sender, TouchEventArgs e)
+    {
+        if (e.TouchDevice != _touch || !_pressing) return;
+        ContinuePress(PointToScreen(e.GetTouchPoint(this).Position));
+        e.Handled = true;
+    }
+
+    private void OnTouchUp(object? sender, TouchEventArgs e)
+    {
+        if (e.TouchDevice != _touch) return;
+        EndPress(save: true);
+        ReleaseTouchCapture(e.TouchDevice);
+        e.Handled = true;
+    }
+
+    private void BeginPress(Point screenPt)
+    {
+        _pressing = true;
+        _dragging = false;
+        _pressScreen = screenPt;
+        GetWindowRect(Hwnd, out _startRect);
+        _longPressTimer.Stop();
+        _longPressTimer.Start();
+    }
+
+    private void ContinuePress(Point screenPt)
+    {
+        var dx = screenPt.X - _pressScreen.X;
+        var dy = screenPt.Y - _pressScreen.Y;
+        if (!_dragging)
+        {
+            if (Math.Abs(dx) < DragThresholdPx && Math.Abs(dy) < DragThresholdPx) return;
+            _longPressTimer.Stop();
+            if (State.Locked) return; // נעול: אין גרירה
+            _dragging = true;
+        }
+        int x = _startRect.Left + (int)Math.Round(dx);
+        int y = _startRect.Top + (int)Math.Round(dy);
+        (x, y) = Snap(x, y, _startRect.Width, _startRect.Height);
+        MoveToPx(x, y);
+    }
+
+    private void EndPress(bool save)
+    {
+        _longPressTimer.Stop();
+        var wasDragging = _dragging;
+        _pressing = false;
+        _dragging = false;
+        _touch = null;
+        if (IsMouseCaptured) ReleaseMouseCapture();
+        if (save && wasDragging) SavePosition();
+    }
+
+    /// <summary>הצמדה עדינה לקצות אזור העבודה של המסך ולבועות אחרות (בפיקסלים פיזיים).</summary>
+    private (int x, int y) Snap(int x, int y, int w, int h)
+    {
+        if (!_mgr.Settings.SnapToEdges) return (x, y);
+        int d = _mgr.Settings.SnapDistance;
+        int gap = (int)Math.Round(8 * VisualTreeHelper.GetDpi(this).DpiScaleX);
+        var wa = System.Windows.Forms.Screen.FromRectangle(new System.Drawing.Rectangle(x, y, w, h)).WorkingArea;
+
+        var xs = new List<int> { wa.Left, wa.Right - w };
+        var ys = new List<int> { wa.Top, wa.Bottom - h };
+        foreach (var r in _mgr.OtherBubbleRects(this))
+        {
+            bool vOverlap = y < r.Bottom + d && y + h > r.Top - d;
+            bool hOverlap = x < r.Right + d && x + w > r.Left - d;
+            if (vOverlap) xs.AddRange([r.Right + gap, r.Left - w - gap]);
+            if (hOverlap) ys.AddRange([r.Bottom + gap, r.Top - h - gap]);
+            if (vOverlap || hOverlap) { xs.AddRange([r.Left, r.Right - w]); ys.AddRange([r.Top, r.Bottom - h]); }
+        }
+
+        static int Closest(int v, List<int> c, int max)
+        {
+            int best = v, bestDist = max + 1;
+            foreach (var t in c)
+            {
+                var dist = Math.Abs(t - v);
+                if (dist <= max && dist < bestDist) { best = t; bestDist = dist; }
+            }
+            return best;
+        }
+        return (Closest(x, xs, d), Closest(y, ys, d));
+    }
+
+    // =====================================================================
+    // לוח ההגדרות הפנימי
+    // =====================================================================
+
+    private void OnRightClick(object sender, MouseButtonEventArgs e)
+    {
+        if (IsInteractive(e.OriginalSource) || e.Handled) return;
+        OpenSettings();
+        e.Handled = true;
+    }
+
+    private void GearButton_Click(object sender, RoutedEventArgs e) => OpenSettings();
+    private void CloseSettings_Click(object sender, RoutedEventArgs e) => CloseSettings();
+
+    internal void OpenSettings()
+    {
+        if (_settingsOpen) return;
+        _settingsOpen = true;
+        Wake();
+
+        _uiInit = true;
+        SettingsTitle.Text = Plugin?.Manifest.Name ?? State.GadgetId;
+        OpacitySlider.Value = Math.Round(State.IdleOpacity * 100);
+        OpacityValue.Text = $"{OpacitySlider.Value:0}%";
+        LayerTopMost.IsChecked = State.Layer == BubbleLayer.TopMost;
+        LayerDesktop.IsChecked = State.Layer == BubbleLayer.Desktop;
+        LockToggle.IsChecked = State.Locked;
+        PermissionsText.Text = DescribePermissions();
+        DisarmRemove();
+        _uiInit = false;
+
+        // אם הבועה קטנה מדי ללוח, מגדילים אותה זמנית ומחזירים בסגירה
+        if (Width < SettingsMinWidth || Height < SettingsMinHeight)
+        {
+            _sizeBeforeSettings = new Size(Width, Height);
+            Width = Math.Max(Width, SettingsMinWidth);
+            Height = Math.Max(Height, SettingsMinHeight);
+            Dispatcher.BeginInvoke(KeepOnScreen, DispatcherPriority.Background);
+        }
+
+        GearButton.Visibility = Visibility.Collapsed;
+        SettingsPanel.Visibility = Visibility.Visible;
+    }
+
+    internal void CloseSettings()
+    {
+        if (!_settingsOpen) return;
+        _settingsOpen = false;
+        DisarmRemove();
+        SettingsPanel.Visibility = Visibility.Collapsed;
+        GearButton.Visibility = Visibility.Visible;
+        if (_sizeBeforeSettings is Size s)
+        {
+            Width = s.Width;
+            Height = s.Height;
+            _sizeBeforeSettings = null;
+        }
+        if (!IsMouseOver) { _leaveTimer.Stop(); _leaveTimer.Start(); }
+    }
+
+    private string DescribePermissions()
+    {
+        var perms = Plugin?.Manifest.Permissions ?? [];
+        if (perms.Count == 0) return Loc.Get("Bubble_NoPermissions");
+        return Loc.Format("Bubble_Permissions", string.Join(", ", perms.Select(p => Loc.Get("Perm_" + p))));
+    }
+
+    private void OpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (OpacityValue is null) return; // נקרא כבר בזמן InitializeComponent
+        OpacityValue.Text = $"{e.NewValue:0}%";
+        if (_uiInit) return;
+        State.IdleOpacity = Math.Clamp(e.NewValue / 100.0, 0.2, 1.0);
+        _mgr.Store.RequestSave();
+    }
+
+    private void Layer_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_uiInit) return;
+        State.Layer = LayerTopMost.IsChecked == true ? BubbleLayer.TopMost : BubbleLayer.Desktop;
+        ApplyLayer();
+        _mgr.Store.RequestSave();
+    }
+
+    private void LockToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_uiInit) return;
+        State.Locked = LockToggle.IsChecked == true;
+        _mgr.Store.RequestSave();
+    }
+
+    private void RemoveButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_removeCountdown > 0)
+        {
+            DisarmRemove();
+            _mgr.RemoveBubble(this);
+            return;
+        }
+        // שלב ראשון: הכפתור הופך ל"לאשר? (3)" ומחכה ללחיצה שנייה
+        _removeCountdown = 3;
+        RemoveButton.Content = Loc.Format("Bubble_RemoveConfirm", _removeCountdown);
+        RemoveButton.Background = new SolidColorBrush(Color.FromArgb(0x55, 0xFF, 0x6B, 0x6B));
+        _removeTimer.Start();
+    }
+
+    private void DisarmRemove()
+    {
+        _removeTimer.Stop();
+        _removeCountdown = 0;
+        RemoveButton.Content = Loc.Get("Bubble_Remove");
+        RemoveButton.ClearValue(BackgroundProperty);
+    }
+
+    // =====================================================================
+    // סגירה
+    // =====================================================================
+
+    /// <summary>סגירה יזומה על ידי המארח (הסרה או יציאה מהתוכנה).</summary>
+    internal void CloseByHost(bool deleteSettings)
+    {
+        _allowClose = true;
+        DisposeGadget();
+        if (deleteSettings) _gadgetSettings?.DeleteFile();
+        else _gadgetSettings?.Flush();
+        Close();
+    }
+
+    internal bool ClosedByHost => _allowClose;
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        // Alt+F4 על בועה לא סוגר אותה בטעות; הסרה רק דרך לוח ההגדרות
+        if (!_allowClose) e.Cancel = true;
+        base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _leaveTimer.Stop();
+        _touchIdleTimer.Stop();
+        _longPressTimer.Stop();
+        _removeTimer.Stop();
+        if (!_allowClose) DisposeGadget(); // החלון נהרס מבחוץ (למשל Explorer קרס)
+        base.OnClosed(e);
+    }
+}

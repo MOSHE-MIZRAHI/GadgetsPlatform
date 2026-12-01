@@ -1,0 +1,237 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Threading;
+using Gadgets.Host.Interop;
+using Gadgets.Host.Plugins;
+using Gadgets.Host.Services;
+using Gadgets.Host.Settings;
+
+namespace Gadgets.Host.Bubbles;
+
+/// <summary>
+/// מנהל את כל הבועות: יצירה ושחזור, הסרה, הצגה/הסתרה, מסך מלא, שכבת שולחן העבודה
+/// וניתוב קריסות תוספים לבועה הנכונה.
+/// </summary>
+internal sealed class BubbleManager : IDisposable
+{
+    private readonly List<BubbleWindow> _bubbles = [];
+    private readonly FullscreenDetector _fullscreen = new();
+    private readonly ForegroundWatcher _foreground = new();
+    private readonly DispatcherTimer _topMostTimer;
+    private readonly Dictionary<string, List<DateTime>> _respawns = [];
+    private bool _hiddenByUser;
+    private bool _hiddenByFullscreen;
+    private int _cascade;
+
+    public SettingsStore Store { get; }
+    public PluginCatalog Catalog { get; }
+    public HostServices Services { get; }
+    public AppSettings Settings => Store.Current;
+
+    /// <summary>האם הבועות מוסתרות כרגע (על ידי המשתמש או בגלל מסך מלא).</summary>
+    public bool IsHidden => _hiddenByUser || _hiddenByFullscreen;
+    public bool IsHiddenByUser => _hiddenByUser;
+
+    public IReadOnlyList<BubbleWindow> Bubbles => _bubbles;
+
+    public BubbleManager(SettingsStore store, PluginCatalog catalog, HostServices services)
+    {
+        Store = store;
+        Catalog = catalog;
+        Services = services;
+
+        _fullscreen.Changed += _ => UpdateFullscreenVisibility();
+        _fullscreen.Start();
+
+        _foreground.ForegroundChanged += hwnd =>
+        {
+            // לחיצה על בועה עצמה לא נחשבת "יציאה משולחן העבודה"
+            if (_bubbles.Any(b => b.Hwnd == hwnd)) return;
+            var onDesktop = DesktopLayer.IsDesktopWindow(hwnd);
+            foreach (var b in _bubbles) b.OnDesktopForeground(onDesktop);
+        };
+
+        _topMostTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
+        _topMostTimer.Tick += (_, _) => { foreach (var b in _bubbles) b.ReassertTopMost(); };
+        _topMostTimer.Start();
+
+        PluginErrors.Raised += ex => { if (!TryRouteCrash(ex)) Logger.Error("חריגה בתוסף לא מזוהה", ex); };
+    }
+
+    /// <summary>פותח מחדש את כל הבועות שנשמרו בהגדרות.</summary>
+    public void RestoreAll()
+    {
+        foreach (var state in Settings.Bubbles.ToList())
+        {
+            if (!GadgetSettingsStore.IsSafeId(state.InstanceId))
+            {
+                Settings.Bubbles.Remove(state);
+                continue;
+            }
+            Spawn(state);
+        }
+    }
+
+    /// <summary>מוסיף בועה חדשה של גאדג'ט (מתפריט המגש). אם הגאדג'ט כבר פתוח ואינו מרובה, מעירים את הקיים.</summary>
+    public void AddGadget(string gadgetId)
+    {
+        var plugin = Catalog.Find(gadgetId);
+        if (plugin is null) return;
+
+        var existing = _bubbles.FirstOrDefault(b => b.State.GadgetId.Equals(gadgetId, StringComparison.OrdinalIgnoreCase));
+        if (existing != null && !plugin.Manifest.AllowMultiple)
+        {
+            if (_hiddenByUser) ShowAll();
+            existing.Wake();
+            return;
+        }
+
+        var state = new BubbleState
+        {
+            InstanceId = Guid.NewGuid().ToString("N")[..12],
+            GadgetId = plugin.Manifest.Id,
+        };
+        Settings.Bubbles.Add(state);
+        Store.RequestSave();
+        if (_hiddenByUser) ShowAll();
+        Spawn(state);
+    }
+
+    private void Spawn(BubbleState state)
+    {
+        var plugin = Catalog.Find(state.GadgetId);
+        var w = new BubbleWindow(this, state, plugin);
+        w.Closed += OnBubbleClosed;
+        _bubbles.Add(w);
+        w.Show();
+        if (IsHidden && ShouldHide(w)) w.Hide();
+    }
+
+    public void RemoveBubble(BubbleWindow w)
+    {
+        Settings.Bubbles.Remove(w.State);
+        Store.RequestSave();
+        w.CloseByHost(deleteSettings: true);
+    }
+
+    private void OnBubbleClosed(object? sender, EventArgs e)
+    {
+        if (sender is not BubbleWindow w) return;
+        _bubbles.Remove(w);
+        if (w.ClosedByHost || !Settings.Bubbles.Contains(w.State)) return;
+
+        // הבועה נסגרה בלי שביקשנו (למשל החלון שבבעלותו נהרס כש-Explorer קרס): יוצרים מחדש,
+        // אבל לא יותר מ-3 פעמים בדקה כדי לא להיכנס ללולאה
+        var id = w.State.InstanceId;
+        var list = _respawns.TryGetValue(id, out var l) ? l : _respawns[id] = [];
+        list.RemoveAll(t => DateTime.Now - t > TimeSpan.FromMinutes(1));
+        if (list.Count >= 3)
+        {
+            Logger.Error($"הבועה {id} נסגרה שוב ושוב, לא נוצרת מחדש עד ההפעלה הבאה");
+            return;
+        }
+        list.Add(DateTime.Now);
+        Logger.Warn($"הבועה {id} נסגרה באופן לא צפוי, יוצרים מחדש");
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        t.Tick += (_, _) => { t.Stop(); Spawn(w.State); };
+        t.Start();
+    }
+
+    // ---------- הצגה והסתרה ----------
+
+    public void ToggleAll()
+    {
+        if (_hiddenByUser) ShowAll(); else HideAll();
+    }
+
+    public void HideAll()
+    {
+        _hiddenByUser = true;
+        ApplyVisibility();
+    }
+
+    public void ShowAll()
+    {
+        _hiddenByUser = false;
+        ApplyVisibility();
+    }
+
+    private void UpdateFullscreenVisibility()
+    {
+        _hiddenByFullscreen = Settings.HideOnFullscreen && _fullscreen.IsFullscreen;
+        ApplyVisibility();
+    }
+
+    public void OnSettingsChanged() => UpdateFullscreenVisibility();
+
+    /// <summary>במסך מלא מסתירים רק בועות "תמיד עליון" (בועות שולחן העבודה ממילא מתחת לאפליקציה).</summary>
+    private bool ShouldHide(BubbleWindow b) =>
+        _hiddenByUser || (_hiddenByFullscreen && b.State.Layer == BubbleLayer.TopMost);
+
+    private void ApplyVisibility()
+    {
+        foreach (var b in _bubbles)
+        {
+            if (ShouldHide(b)) { if (b.IsVisible) b.Hide(); }
+            else if (!b.IsVisible) { b.Show(); b.ApplyLayer(); }
+        }
+    }
+
+    // ---------- Explorer, תוספים, קריסות ----------
+
+    /// <summary>Explorer עלה מחדש: חלון שולחן העבודה השתנה, מחברים מחדש את הבועות.</summary>
+    public void OnExplorerRestarted()
+    {
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        t.Tick += (_, _) => { t.Stop(); foreach (var b in _bubbles) b.ApplyLayer(); };
+        t.Start();
+    }
+
+    /// <summary>מנסה לייחס חריגה לתוסף ולהציג שגיאה בבועות שלו. מחזיר false אם החריגה לא שייכת לתוסף.</summary>
+    public bool TryRouteCrash(Exception ex)
+    {
+        var plugin = Catalog.FindByException(ex);
+        if (plugin is null) return false;
+        foreach (var b in _bubbles.Where(b => b.Plugin == plugin).ToList())
+            b.HandleCrash(ex);
+        return true;
+    }
+
+    public IEnumerable<NativeMethods.RECT> OtherBubbleRects(BubbleWindow self) =>
+        _bubbles.Where(b => b != self).Select(b => b.PixelRect).OfType<NativeMethods.RECT>();
+
+    public int NextCascadeIndex() => _cascade++;
+
+    /// <summary>
+    /// מייבא הגדרות: קודם סוגרים ושומרים את כל הבועות (כדי ששמירה מאוחרת שלהן לא תדרוס
+    /// את הקבצים המיובאים), אחר כך מייבאים, ובכל מקרה פותחים מחדש לפי מה שבהגדרות.
+    /// </summary>
+    public void ImportAndReload(string file)
+    {
+        foreach (var b in _bubbles.ToList()) b.CloseByHost(deleteSettings: false);
+        _bubbles.Clear();
+        _cascade = 0;
+        try
+        {
+            Store.Import(file);
+        }
+        finally
+        {
+            RestoreAll();
+            UpdateFullscreenVisibility();
+        }
+    }
+
+    /// <summary>שמירה וסגירה מסודרת ביציאה מהתוכנה.</summary>
+    public void Dispose()
+    {
+        _topMostTimer.Stop();
+        _fullscreen.Dispose();
+        _foreground.Dispose();
+        Store.SaveNow();
+        foreach (var b in _bubbles.ToList()) b.CloseByHost(deleteSettings: false);
+        _bubbles.Clear();
+    }
+}

@@ -1,0 +1,138 @@
+using System;
+using System.Globalization;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
+using Gadgets.Host.Bubbles;
+using Gadgets.Host.Interop;
+using Gadgets.Host.Localization;
+using Gadgets.Host.Plugins;
+using Gadgets.Host.Services;
+using Gadgets.Host.Settings;
+using Gadgets.Host.Tray;
+using Gadgets.Sdk.Services;
+
+namespace Gadgets.Host;
+
+/// <summary>
+/// נקודת הכניסה: מופע יחיד, טעינת הגדרות ותוספים, יצירת מנהל הבועות ואייקון המגש.
+/// </summary>
+public partial class App : Application
+{
+    private Mutex? _singleInstance;
+    private SettingsStore? _store;
+    private BubbleManager? _manager;
+    private TrayIcon? _tray;
+    private MessageWindow? _messages;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // ממשק בעברית
+        var he = new CultureInfo("he-IL");
+        CultureInfo.DefaultThreadCurrentUICulture = he;
+        Thread.CurrentThread.CurrentUICulture = he;
+
+        // מופע יחיד: הפעלה שנייה רק מודיעה ויוצאת
+        _singleInstance = new Mutex(true, @"Local\GadgetsPlatform.SingleInstance", out var isNew);
+        if (!isNew)
+        {
+            MessageBox.Show(Loc.Get("Error_AlreadyRunning"), Loc.Get("AppName"),
+                MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, MessageBoxOptions.RtlReading);
+            _singleInstance = null;
+            Shutdown();
+            return;
+        }
+
+        InstallCrashHandlers();
+        Logger.Info("---- הפעלה ----");
+
+        _store = new SettingsStore();
+        _store.Load();
+
+        var catalog = new PluginCatalog();
+        catalog.Scan();
+
+        var services = new HostServices();
+        services.Add<ISystemInfoService>(new SystemInfoService());
+
+        _manager = new BubbleManager(_store, catalog, services);
+        _tray = new TrayIcon(_manager, ExitApp);
+
+        _messages = new MessageWindow();
+        _messages.HotkeyPressed += () => _manager.ToggleAll();
+        _messages.ExplorerRestarted += () => _manager.OnExplorerRestarted();
+        if (!_messages.RegisterHotkey())
+            Logger.Warn(Loc.Get("Tray_HotkeyFailed"));
+
+        _manager.RestoreAll();
+
+        // הפעלה ראשונה: פותחים את גאדג'ט הדוגמה ומסבירים איפה האייקון
+        if (!_store.Current.FirstRunDone)
+        {
+            _store.Current.FirstRunDone = true;
+            if (_store.Current.Bubbles.Count == 0) _manager.AddGadget("system-monitor");
+            _store.RequestSave();
+            _tray.ShowBalloon(Loc.Get("Tray_Running"));
+        }
+
+        if (catalog.Errors.Count > 0)
+            _tray.ShowBalloon(string.Join(Environment.NewLine, catalog.Errors), System.Windows.Forms.ToolTipIcon.Warning);
+    }
+
+    /// <summary>
+    /// בידוד קריסות: חריגה שמקורה בתוסף מוצגת בבועה שלו בלבד, והמארח ממשיך לרוץ.
+    /// </summary>
+    private void InstallCrashHandlers()
+    {
+        DispatcherUnhandledException += (_, args) =>
+        {
+            if (_manager?.TryRouteCrash(args.Exception) == true)
+            {
+                args.Handled = true;
+                return;
+            }
+            Logger.Error("חריגה לא מטופלת בחוט הממשק", args.Exception);
+            args.Handled = true; // תוכנת מגש עדיף שתמשיך לרוץ; השגיאה נרשמת ביומן
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            Logger.Error("חריגה קטלנית בחוט רקע", args.ExceptionObject as Exception);
+
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (_manager?.TryRouteCrash(args.Exception) != true)
+                    Logger.Error("חריגה במשימת רקע", args.Exception);
+            });
+            args.SetObserved();
+        };
+    }
+
+    private void ExitApp()
+    {
+        Logger.Info("יציאה");
+        _messages?.Dispose();
+        _manager?.Dispose();
+        _tray?.Dispose();
+        Shutdown();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _store?.SaveNow();
+        _singleInstance?.ReleaseMutex();
+        _singleInstance?.Dispose();
+        base.OnExit(e);
+    }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        // כיבוי/התנתקות של Windows: שומרים הכל מיד
+        _manager?.Dispose();
+        base.OnSessionEnding(e);
+    }
+}

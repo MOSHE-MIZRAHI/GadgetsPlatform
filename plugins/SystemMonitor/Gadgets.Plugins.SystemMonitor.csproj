@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- גאדג'ט מובנה: ניטור מעבד וזיכרון. נבנה בדיוק כמו תוסף חיצוני. -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Gadgets.Plugins.SystemMonitor</RootNamespace>
+    <AssemblyName>Gadgets.Plugins.SystemMonitor</AssemblyName>
+    <!-- דרוש כדי ש-AssemblyDependencyResolver ימצא תלויות של התוסף -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Private=false: ה-SDK מגיע מהמארח, אסור להעתיק אותו לתיקיית התוסף -->
+    <ProjectReference Include="..\..\src\Gadgets.Sdk\Gadgets.Sdk.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="manifest.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

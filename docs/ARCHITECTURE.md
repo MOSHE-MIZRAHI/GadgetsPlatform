@@ -1,0 +1,160 @@
+# ארכיטקטורה: פלטפורמת גאדג'טים צפים ל-Windows
+
+מסמך קצר שמסביר איך הפרויקט בנוי ולמה. מעודכן לשלב 2 (מנוע הבועות).
+
+## בחירות טכנולוגיות
+
+| נושא | בחירה | למה |
+|---|---|---|
+| שפה ומסגרת | C# עם WPF על .NET 8 | גישה ישירה ל-Win32 ול-WinRT (GSMTC, חשמל, שמע), שקיפות אמיתית, צריכת משאבים נמוכה, תוספים כ-DLL בלי שכבות ביניים |
+| מערכות הפעלה | Windows 10 (1809 ומעלה) ו-Windows 11 | `net8.0-windows10.0.19041.0` נותן גישה ל-API של WinRT שנצטרך בשלב 3 |
+| זכוכית | `SetWindowCompositionAttribute` (Acrylic או Blur) + חיתוך פינות עם `SetWindowRgn` | עובד גם ב-10 וגם ב-11. ב-Windows 10 ברירת המחדל היא Blur כי Acrylic שם מאט גרירה |
+| תוספי web | WebView2 (`WebView2CompositionControl`) | הפקד הרגיל לא מצויר בחלון שקוף; גרסת ה-Composition כן |
+| שפה בממשק | עברית, RTL, כל המחרוזות ב-`Resources/Strings.resx` | מאפשר להוסיף שפות בעתיד בלי לגעת בקוד |
+
+## מבנה התיקיות
+
+```
+GadgetsPlatform/
+├─ GadgetsPlatform.sln
+├─ Directory.Build.props            הגדרות משותפות (TFM, Nullable וכו')
+├─ docs/ARCHITECTURE.md             המסמך הזה
+├─ src/
+│  ├─ Gadgets.Sdk/                  ערכת הפיתוח לתוספים (ממשקים בלבד)
+│  │  ├─ IGadget.cs, GadgetBase.cs  החוזה של גאדג'ט
+│  │  ├─ IGadgetContext.cs          ה-Host API שהגאדג'ט מקבל
+│  │  ├─ GadgetManifest.cs          קריאה ואימות של manifest.json
+│  │  ├─ GadgetPermissions.cs       רשימת ההרשאות
+│  │  ├─ BubbleUi.cs                NoDrag, RevealOnActive
+│  │  └─ Services/                  שירותי מערכת משותפים (ISystemInfoService)
+│  └─ Gadgets.Host/                 המארח (Gadgets.exe)
+│     ├─ App.xaml(.cs)              הפעלה, מופע יחיד, בידוד קריסות
+│     ├─ Bubbles/                   BubbleWindow (חלון הבועה), BubbleManager
+│     ├─ Plugins/                   PluginCatalog, PluginLoadContext, GadgetContext, WebGadget
+│     ├─ Interop/                   Win32: זכוכית, שכבת שולחן עבודה, מסך מלא, קיצור מקלדת
+│     ├─ Settings/                  הגדרות מארח והגדרות לכל בועה (JSON)
+│     ├─ Services/                  יומן, שירות מידע מערכת
+│     ├─ Tray/                      אייקון המגש, הפעלה עם Windows
+│     ├─ Themes/Glass.xaml          צבעים וסגנונות
+│     └─ Resources/Strings.resx     כל הטקסטים בעברית
+├─ plugins/
+│  └─ SystemMonitor/                גאדג'ט מעבד וזיכרון (DLL, נבנה כמו תוסף חיצוני)
+└─ plugins-web/
+   └─ simple-clock/                 דוגמה לתוסף HTML/JS
+```
+
+אחרי בנייה, תיקיית הפלט נראית כך:
+
+```
+Gadgets.exe
+Gadgets.Sdk.dll
+plugins/
+  system-monitor/   manifest.json + Gadgets.Plugins.SystemMonitor.dll
+  simple-clock/     manifest.json + index.html
+```
+
+## איך זה עובד
+
+### הבועה (BubbleWindow)
+חלון WPF בלי מסגרת, עם `AllowsTransparency`. השכבות מלמטה למעלה: מילוי זכוכית, מסגרת זוהרת (מופיעה בהתעוררות), תוכן הגאדג'ט, גלגל שיניים, לוח הגדרות, לוח שגיאה.
+
+- **שקיפות והתעוררות:** לכל בועה `IdleOpacity` משלה (20%–100%). ריחוף עכבר או מגע מעלים ל-100% באנימציה של 180ms, ויציאה מחזירה ב-450ms. במגע אין "יציאה", לכן הבועה נרדמת אחרי 4 שניות בלי מגע.
+- **גרירה:** מימוש עצמאי (לא `DragMove`) שעובד גם בעכבר וגם במגע, בפיקסלים פיזיים, כך שמעבר בין מסכים עם DPI שונה עובד. לחיצה על כפתור, שדה טקסט או מחוון לא מתחילה גרירה.
+- **הצמדה:** בזמן גרירה הבועה נצמדת לקצות אזור העבודה ולבועות אחרות (ניתן לכבות מהמגש).
+- **לחיצה לא גונבת פוקוס:** הבועה מחזירה `MA_NOACTIVATE`, אלא אם לוחצים על שדה טקסט.
+- **הגדרות בתוך הבועה:** גלגל שיניים (בהתעוררות), לחיצה ימנית או לחיצה ארוכה (650ms). אם הבועה קטנה, היא גדלה זמנית ללוח וחוזרת לגודלה בסגירה. הסרה דורשת לחיצה שנייה תוך 3 שניות.
+- **Alt+F4 לא סוגר בועה.** הסרה רק דרך הלוח.
+
+### שכבות
+- **תמיד עליון:** `Topmost`, ובנוסף המנהל מחזק את זה כל 3 שניות (אפליקציות אחרות עלולות לדחוף את עצמן מעל).
+- **שולחן עבודה בלבד (ברירת מחדל: DesktopOwner):** הבועה הופכת לחלון בבעלות חלון שולחן העבודה שמחזיק את האייקונים (Progman או WorkerW). כך היא מעל האייקונים, מתחת לאפליקציות, ונשארת גלויה ב-Win+D, בדיוק כמו גאדג'טים של Windows 7.
+- **חלופה (BottomMost):** אם חלון שולחן העבודה לא נמצא, או אם מגדירים `"DesktopStrategy": "BottomMost"` ב-settings.json, הבועה נדחפת לתחתית ומורמת זמנית כששולחן העבודה מקבל פוקוס.
+- **Explorer עלה מחדש:** המארח מקבל `TaskbarCreated` ומחבר מחדש. אם בועה נהרסה בגלל זה, היא נוצרת מחדש (עד 3 פעמים בדקה).
+- **מסך מלא:** כשמשחק, וידאו או מצגת במסך מלא, בועות "תמיד עליון" מוסתרות (ניתן לכבות מהמגש).
+
+### תוספים
+כל תוסף בתיקייה משלו עם `manifest.json`. המארח סורק שתי תיקיות:
+1. `plugins\` ליד `Gadgets.exe` (מובנים)
+2. `%AppData%\GadgetsPlatform\plugins\` (של המשתמש; מנצחת כשיש אותו id)
+
+דוגמה ל-manifest:
+
+```jsonc
+{
+  "id": "system-monitor",          // ייחודי, אותיות קטנות ומקפים
+  "name": "מעבד וזיכרון",
+  "description": "עומס מעבד ושימוש בזיכרון בזמן אמת",
+  "version": "1.0.0",
+  "icon": "📊",
+  "category": "ניטור",
+  "type": "dotnet",                // או "web"
+  "entry": "Gadgets.Plugins.SystemMonitor.dll",   // ב-web: index.html
+  "className": "Gadgets.Plugins.SystemMonitor.CpuRamGadget",  // רשות
+  "sdkVersion": "1.0",
+  "defaultWidth": 230, "defaultHeight": 150,
+  "minWidth": 160, "minHeight": 120,
+  "allowMultiple": false,
+  "permissions": [ "system.performance" ]
+}
+```
+
+**תוסף DLL:** מממש `IGadget` (או יורש מ-`GadgetBase`). נטען ב-`AssemblyLoadContext` נפרד כדי שתלויות של תוספים לא יתנגשו. `Gadgets.Sdk` ו-WPF משותפים עם המארח. מומלץ לבנות את התצוגה בקוד ולא ב-XAML (משאבי `pack://` מהקשר טעינה נפרד לא תמיד נמצאים).
+
+```csharp
+public sealed class MyGadget : GadgetBase
+{
+    public override FrameworkElement CreateView()
+    {
+        var count = Context.Settings.Get("clicks", 0);
+        var btn = new Button { Content = $"נלחץ {count} פעמים" };
+        btn.Click += (_, _) => { count++; Context.Settings.Set("clicks", count); btn.Content = $"נלחץ {count} פעמים"; };
+        return btn;
+    }
+}
+```
+
+**תוסף web:** קובץ HTML שרץ ב-WebView2 בכתובת `https://<id>.gadget.local/`. המארח מזריק `window.gadget`:
+
+```js
+const v = await gadget.settings.get('key', defaultValue);
+await gadget.settings.set('key', value);
+gadget.log('הודעה');
+gadget.onActivated(() => { /* הבועה התעוררה */ });
+gadget.onDeactivated(() => { /* חזרה למנוחה */ });
+```
+
+בלי הרשאת `network`, כל בקשה לכתובת חיצונית נחסמת. חלונות קופצים חסומים תמיד. F12 פותח כלי פיתוח.
+
+### Host API (`IGadgetContext`)
+| חבר | מה עושה |
+|---|---|
+| `Settings` | מפתח-ערך מתמיד לכל בועה (JSON, נשמר אוטומטית) |
+| `DataDirectory` | תיקייה פרטית לקבצים של הבועה |
+| `Log` | יומן, נכתב ל-host.log עם שם התוסף |
+| `IsActive`, `OnActivated/OnDeactivated` | מצב התעוררות |
+| `GetService<T>()` | שירותי מערכת. דורש את ההרשאה המוצהרת, אחרת `UnauthorizedAccessException` |
+| `RequestSize(w, h)` | שינוי גודל הבועה בגבולות ה-manifest |
+| `BubbleUi.RevealOnActive` | אלמנט שמופיע רק בהתעוררות |
+| `BubbleUi.NoDrag` | אלמנט שלחיצה עליו לא גוררת את הבועה |
+
+### הרשאות
+`system.performance`, `clipboard`, `network`, `media`, `power`, `audio`, `display`, `filesystem`. התוסף מצהיר ב-manifest, המשתמש רואה את הרשימה בלוח ההגדרות של הבועה, והמארח חוסם שירותים שלא הוצהרו. תוסף DLL הוא קוד .NET מלא, ולכן ההרשאות הן שקיפות ובקרה על ה-API של המארח, לא ארגז חול. תוספי web כן מוגבלים בפועל.
+
+### בידוד קריסות
+- כל קריאה לקוד של תוסף (אתחול, יצירת תצוגה, התעוררות) עטופה. חריגה מציגה לוח שגיאה בתוך אותה בועה, עם כפתור "הפעלה מחדש".
+- חריגה לא מטופלת בחוט הממשק מזוהה לפי מחסנית הקריאות ומנותבת לבועות של אותו תוסף. המארח ושאר הבועות ממשיכים לרוץ.
+- שירותים משותפים קוראים לכל מנוי בנפרד, כך שתוסף אחד שקורס לא עוצר עדכונים לאחרים.
+
+### הגדרות
+- `%AppData%\GadgetsPlatform\settings.json`: מיקום, גודל, שקיפות, שכבה ונעילה של כל בועה, ואפשרויות כלליות.
+- `%AppData%\GadgetsPlatform\gadgets\<InstanceId>.json`: ההגדרות של כל בועה.
+- שמירה מושהית (חצי שנייה) ואטומית (קובץ זמני ואז החלפה). קובץ פגום נשמר בצד בשם `.corrupt-<תאריך>`.
+- ייצוא וייבוא מהמגש: קובץ JSON אחד שכולל הכל.
+- יומן: `%LocalAppData%\GadgetsPlatform\logs\host.log`.
+
+אפשרויות שאין להן עדיין מתג במגש (עורכים ב-settings.json כשהתוכנה סגורה):
+`"Glass": "Auto" | "Acrylic" | "Blur" | "None"`, `"DesktopStrategy": "DesktopOwner" | "BottomMost"`, `"TouchIdleSeconds": 4`, `"SnapDistance": 14`.
+
+## מה בשלבים הבאים
+- **שלב 3:** הגאדג'טים המרכזיים (מדיה, חשמל, פעולות הפעלה, שמע, Caffeine, פרטיות, בהירות) כשירותים חדשים ב-SDK עם הרשאות.
+- **שלב 4:** שאר הגאדג'טים ו-PLUGIN_DEV_GUIDE.md מלא, כולל תבנית פרויקט לתוסף.

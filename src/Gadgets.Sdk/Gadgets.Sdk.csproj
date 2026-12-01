@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ערכת הפיתוח (SDK) לתוספים: ממשקים בלבד, בלי תלות במארח. -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Gadgets.Sdk</RootNamespace>
+    <AssemblyName>Gadgets.Sdk</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>

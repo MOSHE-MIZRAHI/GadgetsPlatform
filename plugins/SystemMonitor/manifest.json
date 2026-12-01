@@ -1,0 +1,20 @@
+{
+  // גאדג'ט מעבד וזיכרון. מבנה הקובץ מתועד ב-docs/ARCHITECTURE.md
+  "id": "system-monitor",
+  "name": "מעבד וזיכרון",
+  "description": "עומס מעבד ושימוש בזיכרון בזמן אמת",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "📊",
+  "category": "ניטור",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.SystemMonitor.dll",
+  "className": "Gadgets.Plugins.SystemMonitor.CpuRamGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 230,
+  "defaultHeight": 150,
+  "minWidth": 160,
+  "minHeight": 120,
+  "allowMultiple": false,
+  "permissions": [ "system.performance" ]
+}

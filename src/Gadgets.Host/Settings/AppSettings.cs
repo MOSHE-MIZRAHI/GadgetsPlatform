@@ -1,0 +1,68 @@
+using System.Collections.Generic;
+using System.Text.Json.Serialization;
+using Gadgets.Host.Interop;
+
+namespace Gadgets.Host.Settings;
+
+/// <summary>שכבת התצוגה של בועה.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<BubbleLayer>))]
+public enum BubbleLayer
+{
+    /// <summary>תמיד מעל כל החלונות.</summary>
+    TopMost,
+    /// <summary>רק על שולחן העבודה, כמו גאדג'טים של Windows 7.</summary>
+    Desktop,
+}
+
+/// <summary>מצב שמור של בועה אחת.</summary>
+public sealed class BubbleState
+{
+    /// <summary>מזהה ייחודי של הבועה (Guid קצר).</summary>
+    public string InstanceId { get; set; } = "";
+
+    /// <summary>מזהה התוסף (id מתוך manifest.json).</summary>
+    public string GadgetId { get; set; } = "";
+
+    /// <summary>מיקום הפינה השמאלית-עליונה בפיקסלים פיזיים של שולחן העבודה הווירטואלי. null = עדיין לא מוקם.</summary>
+    public int? X { get; set; }
+    public int? Y { get; set; }
+
+    /// <summary>גודל ביחידות WPF (לא תלוי DPI). null = ברירת המחדל מה-manifest.</summary>
+    public double? Width { get; set; }
+    public double? Height { get; set; }
+
+    /// <summary>שקיפות במנוחה, 0.2 עד 1.0.</summary>
+    public double IdleOpacity { get; set; } = 0.6;
+
+    public BubbleLayer Layer { get; set; } = BubbleLayer.TopMost;
+
+    public bool Locked { get; set; }
+}
+
+/// <summary>כל ההגדרות של המארח. נשמרות ב-%AppData%\GadgetsPlatform\settings.json.</summary>
+public sealed class AppSettings
+{
+    /// <summary>גרסת מבנה הקובץ, לצורך הגירות עתידיות.</summary>
+    public int SchemaVersion { get; set; } = 1;
+
+    public List<BubbleState> Bubbles { get; set; } = [];
+
+    public bool HideOnFullscreen { get; set; } = true;
+
+    public bool SnapToEdges { get; set; } = true;
+
+    /// <summary>מרחק ההצמדה בפיקסלים פיזיים.</summary>
+    public int SnapDistance { get; set; } = 14;
+
+    [JsonConverter(typeof(JsonStringEnumConverter<GlassMode>))]
+    public GlassMode Glass { get; set; } = GlassMode.Auto;
+
+    [JsonConverter(typeof(JsonStringEnumConverter<DesktopStrategy>))]
+    public DesktopStrategy DesktopStrategy { get; set; } = DesktopStrategy.DesktopOwner;
+
+    /// <summary>שניות עד שבועה חוזרת למנוחה אחרי מגע (במסך מגע אין "יציאת עכבר").</summary>
+    public double TouchIdleSeconds { get; set; } = 4;
+
+    /// <summary>האם זו ההפעלה הראשונה (כדי לפתוח גאדג'ט דוגמה).</summary>
+    public bool FirstRunDone { get; set; }
+}
