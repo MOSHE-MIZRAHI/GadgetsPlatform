@@ -1,0 +1,226 @@
+<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+html{overflow:hidden;background:#0B1228;width:1920px;height:1080px}
+body{background:#0B1228}
+#stage{position:fixed;left:0;top:0;width:1920px;height:1080px;overflow:hidden;contain:paint;font-family:"Segoe UI","Noto Sans Hebrew",Arial,sans-serif;color:#F2F6FF;
+background:radial-gradient(1300px 800px at 20% 30%,#3B5BDB66,transparent),radial-gradient(1000px 700px at 85% 80%,#12B88655,transparent),linear-gradient(135deg,#0B1228,#1A2C5B 55%,#0F3B4A)}
+#bg{position:absolute;inset:-200px;background:radial-gradient(700px 500px at 70% 25%,#7A5CFF44,transparent),radial-gradient(600px 500px at 25% 80%,#6EF0FF33,transparent)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.scene{position:absolute;inset:0;opacity:0}
+.c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.bubble{position:absolute;border-radius:28px;background:linear-gradient(180deg,#FFFFFF30,#FFFFFF12);border:1.5px solid #FFFFFF55;
+box-shadow:0 24px 60px #0007, inset 0 1px 0 #FFFFFF77;padding:22px;direction:rtl}
+.cap{position:absolute;right:130px;top:150px;width:640px}
+.cap h2{font-size:84px;font-weight:800;letter-spacing:-1px;line-height:1.05}
+.cap p{font-size:36px;color:#C8D6F5;margin-top:18px}
+.grad{background:linear-gradient(90deg,#6EF0FF,#7A5CFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{display:inline-block;background:#FFFFFF1F;border:1px solid #FFFFFF44;border-radius:999px;padding:12px 26px;font-size:30px;margin:8px}
+.lbl{font-size:18px;color:#C8D6F5}.big{font-size:38px;font-weight:700;direction:ltr}
+.key{display:inline-block;min-width:120px;text-align:center;padding:18px 26px;border-radius:18px;background:#FFFFFF22;border:2px solid #FFFFFF55;font-size:44px;font-weight:700;direction:ltr;box-shadow:0 8px 0 #0006}
+.chip{display:inline-block;padding:10px 20px;border-radius:14px;background:#FFFFFF26;border:1px solid #FFFFFF44;font-size:30px;direction:ltr}
+.row{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
+.item{background:#FFFFFF18;border-radius:14px;padding:16px 20px;font-size:27px;margin:12px 0;display:flex;justify-content:space-between;align-items:center}
+.kc{font-size:20px;background:#FFFFFF22;border:1px solid #FFFFFF44;border-radius:8px;padding:3px 10px;direction:ltr}
+code{font-family:"DejaVu Sans Mono",monospace;font-size:30px;direction:ltr;display:block;text-align:left;line-height:1.6;white-space:pre}
+</style></head><body><div id="stage">
+<div id="bg"></div>
+
+<!-- 1: לוגו -->
+<div class="scene" id="s1">
+  <div class="c" id="ring1" style="width:420px;height:420px;border-radius:50%;border:4px solid #6EF0FF"></div>
+  <div class="c" id="ring2" style="width:420px;height:420px;border-radius:50%;border:4px solid #7A5CFF"></div>
+  <img class="c" id="logo1" src="logo.svg" style="width:340px;height:340px;filter:drop-shadow(0 20px 60px #000a)">
+  <div class="c" id="hi" style="top:88%;font-size:46px;color:#C8D6F5;white-space:nowrap">הכירו את הדור החדש של שולחן העבודה</div>
+</div>
+
+<!-- 2: כותרת -->
+<div class="scene" id="s2">
+  <div class="c" style="text-align:center;width:1600px">
+    <div id="t2" style="font-size:150px;font-weight:800;letter-spacing:-3px">גאדג'טים <span class="grad">לווינדוס</span></div>
+    <div id="sub2" style="font-size:48px;color:#C8D6F5;margin-top:10px">בועות זכוכית צפות על שולחן העבודה</div>
+  </div>
+</div>
+
+<!-- 3: הבועות -->
+<div class="scene" id="s3">
+  <div id="cap3" class="c" style="top:120px;font-size:72px;font-weight:800;white-space:nowrap"><span id="n17" class="grad">17</span> גאדג'טים מובנים</div>
+  <div id="desk" style="position:absolute;inset:0">
+    <div class="bubble b3" style="left:150px;top:260px;width:380px;height:220px;display:flex;justify-content:space-around;align-items:center">
+      <svg width="140" height="140" viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" fill="none" stroke="#ffffff30" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="#FFC15E" stroke-width="12" stroke-linecap="round" stroke-dasharray="233 365" transform="rotate(-90 70 70)"/><text x="70" y="80" fill="#fff" font-size="32" font-weight="700" text-anchor="middle">64%</text></svg>
+      <svg width="140" height="140" viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" fill="none" stroke="#ffffff30" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="#5EE6A8" stroke-width="12" stroke-linecap="round" stroke-dasharray="84 365" transform="rotate(-90 70 70)"/><text x="70" y="80" fill="#fff" font-size="32" font-weight="700" text-anchor="middle">23%</text></svg>
+    </div>
+    <div class="bubble b3" style="left:580px;top:260px;width:240px;height:240px;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center">
+      <div style="font-size:60px;font-weight:700;direction:ltr">18:42</div><div class="lbl">שעון</div></div>
+    <div class="bubble b3" style="left:870px;top:260px;width:460px;height:200px">
+      <div class="row"><div><div style="font-size:30px;font-weight:700">שיר הנושא</div><div class="lbl">אמן לדוגמה</div></div><div style="width:90px;height:90px;border-radius:16px;background:linear-gradient(135deg,#7A5CFF,#6EF0FF)"></div></div>
+      <div style="height:6px;border-radius:3px;background:#ffffff30;margin-top:22px"><div style="width:55%;height:6px;border-radius:3px;background:#6EC6FF"></div></div></div>
+    <div class="bubble b3" style="left:1380px;top:260px;width:380px;height:200px">
+      <div class="row"><span class="big" style="font-size:32px">12.4 MB/s</span><span class="lbl">הורדה ↓</span></div>
+      <div class="row"><span class="big" style="font-size:32px">840 KB/s</span><span class="lbl">העלאה ↑</span></div></div>
+    <div class="bubble b3" style="left:150px;top:560px;width:400px;height:200px;text-align:left">
+      <div class="lbl" style="text-align:right">= $50</div><div style="font-size:64px;font-weight:700;direction:ltr;text-align:right">₪182.50</div><div class="lbl" style="text-align:right;direction:ltr">€46.00</div></div>
+    <div class="bubble b3" style="left:600px;top:560px;width:380px;height:220px;display:flex;justify-content:space-around;align-items:center">
+      <svg width="140" height="140" viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" fill="none" stroke="#ffffff30" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="#FF6B6B" stroke-width="12" stroke-linecap="round" stroke-dasharray="300 365" transform="rotate(-90 70 70)"/><text x="70" y="82" fill="#fff" font-size="34" font-weight="700" text-anchor="middle">D:</text></svg>
+      <svg width="140" height="140" viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" fill="none" stroke="#ffffff30" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="#6EC6FF" stroke-width="12" stroke-linecap="round" stroke-dasharray="190 365" transform="rotate(-90 70 70)"/><text x="70" y="82" fill="#fff" font-size="34" font-weight="700" text-anchor="middle">C:</text></svg></div>
+    <div class="bubble b3" style="left:1030px;top:560px;width:300px;height:260px;display:flex;flex-direction:column;justify-content:center;align-items:center">
+      <div style="font-size:84px;font-weight:700;direction:ltr">24:59</div><div class="lbl">פומודורו · ריכוז</div></div>
+    <div class="bubble b3" style="left:1380px;top:560px;width:380px;height:240px">
+      <div class="lbl">📋 היסטוריית לוח</div>
+      <div class="item" style="font-size:22px;padding:10px 14px;margin:8px 0">כתובת המשרד <span class="kc">Ctrl+Alt+1</span></div>
+      <div class="item" style="font-size:22px;padding:10px 14px;margin:8px 0">תודה רבה! <span class="kc">Ctrl+Alt+2</span></div></div>
+  </div>
+</div>
+
+<!-- 4: מילים בקצב -->
+<div class="scene" id="s4">
+  <div class="c w4" style="font-size:190px;font-weight:800;white-space:nowrap">צפות</div>
+  <div class="c w4 grad" style="font-size:190px;font-weight:800;white-space:nowrap">שקופות</div>
+  <div class="c w4" style="font-size:190px;font-weight:800;white-space:nowrap">בעברית</div>
+  <div class="c w4 grad" style="font-size:170px;font-weight:800;white-space:nowrap">בלי התקנה</div>
+</div>
+
+<!-- 5: ממיר -->
+<div class="scene" id="s5">
+  <div class="cap" id="cap5"><h2>ממיר <span class="grad">מטבע</span> ויחידות</h2><p>מקלידים, בוחרים, או פשוט מעתיקים</p></div>
+  <div class="bubble" id="conv" style="left:220px;top:300px;width:760px;height:460px;padding:40px">
+    <div style="display:flex;gap:16px;align-items:center;direction:rtl">
+      <div style="flex:1;background:#FFFFFF20;border:1.5px solid #FFFFFF44;border-radius:14px;padding:12px 20px;font-size:44px;direction:ltr;text-align:left;height:80px"><span id="typed"></span><span id="caret" style="border-left:3px solid #fff;margin-left:2px"></span></div>
+      <span class="chip">$ USD ▾</span><span style="font-size:34px">⇄</span><span class="chip" id="tochip">₪ ILS ▾</span>
+    </div>
+    <div id="res5" style="font-size:120px;font-weight:800;direction:ltr;text-align:right;margin-top:40px">₪0.00</div>
+    <div id="res5b" class="lbl" style="font-size:34px;direction:ltr;text-align:right">€0.00</div>
+  </div>
+</div>
+
+<!-- 6: היסטוריית לוח -->
+<div class="scene" id="s6">
+  <div class="cap"><h2>היסטוריית <span class="grad">לוח</span></h2><p>100 פריטים, חיפוש, נעיצה וקיצורי מקלדת</p></div>
+  <div class="bubble" style="left:200px;top:220px;width:800px;height:520px;padding:30px">
+    <div class="lbl" style="font-size:26px">📋 היסטוריית לוח</div>
+    <div class="item i6">📌 כתובת המשרד, רחוב הדוגמה 12 <span class="kc">Ctrl+Alt+1</span></div>
+    <div class="item i6">📌 תודה רבה, נדבר מחר! <span class="kc">Ctrl+Alt+2</span></div>
+    <div class="item i6" style="direction:ltr;justify-content:flex-start">https://example.com/report</div>
+    <div class="item i6">פגישה ביום ראשון ב-10:00</div>
+  </div>
+  <div id="keys" style="position:absolute;left:260px;top:800px;display:flex;gap:24px;direction:ltr">
+    <span class="key k6">Ctrl</span><span class="key k6">Alt</span><span class="key k6">1</span></div>
+</div>
+
+<!-- 7: ערכות נושא -->
+<div class="scene" id="s7">
+  <div class="cap"><h2><span class="grad">7</span> ערכות צבע</h2><p>שקיפות, שכבות ונעילה לכל בועה</p></div>
+  <div id="th" style="position:absolute;left:180px;top:250px;width:900px;height:600px">
+    <div class="bubble t7" style="left:0;top:0;width:300px;height:300px;border-radius:50%;display:flex;align-items:center;justify-content:center">
+      <svg width="220" height="220" viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" fill="none" stroke="#ffffff30" stroke-width="12"/><circle class="arc7" cx="70" cy="70" r="58" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="250 365" transform="rotate(-90 70 70)"/><text x="70" y="80" fill="#fff" font-size="30" font-weight="700" text-anchor="middle">72%</text></svg></div>
+    <div class="bubble t7" style="left:360px;top:20px;width:460px;height:200px;display:flex;align-items:center;justify-content:center;font-size:90px;font-weight:700;direction:ltr">09:30</div>
+    <div class="bubble t7" style="left:360px;top:270px;width:460px;height:220px">
+      <div class="row"><span class="big">23°</span><span class="lbl" style="font-size:28px">מזג אוויר</span></div>
+      <div style="height:12px;border-radius:6px;background:#ffffff30;margin-top:40px"><div class="bar7" style="width:65%;height:12px;border-radius:6px"></div></div></div>
+  </div>
+</div>
+
+<!-- 8: זיכרון -->
+<div class="scene" id="s8">
+  <div class="c" style="text-align:center">
+    <div style="font-size:56px;color:#C8D6F5">קלה על המחשב</div>
+    <div style="font-size:300px;font-weight:800;line-height:1.1;direction:ltr"><span id="mem" class="grad">180</span><span style="font-size:120px">MB</span></div>
+    <div style="font-size:44px;color:#C8D6F5">זיכרון בלבד · קובץ אחד · בלי התקנה</div>
+  </div>
+</div>
+
+<!-- 9: SDK -->
+<div class="scene" id="s9">
+  <div class="cap"><h2>בנו גאדג'ט <span class="grad">משלכם</span></h2><p>ערכת פיתוח פתוחה ומדריך מלא בעברית</p></div>
+  <div class="bubble" style="left:180px;top:280px;width:900px;height:420px;padding:40px">
+    <code id="code"></code></div>
+</div>
+
+<!-- 10: סיום -->
+<div class="scene" id="s10">
+  <div class="c" style="text-align:center;width:1700px">
+    <img id="logo10" src="logo.svg" style="width:220px;height:220px;filter:drop-shadow(0 20px 50px #000a)">
+    <div id="t10" style="font-size:130px;font-weight:800;letter-spacing:-2px;margin-top:10px">גאדג'טים <span class="grad">לווינדוס</span></div>
+    <div id="p10" style="margin-top:20px"><span class="pill">חינם</span><span class="pill">קובץ אחד, בלי התקנה</span><span class="pill" style="direction:ltr">Windows 10 / 11</span></div>
+    <div id="cr10" style="font-size:34px;color:#C8D6F5;margin-top:46px">נכתב ונבנה ע"י משה מזרחי</div>
+  </div>
+</div>
+<div id="flash"></div>
+</div>
+
+<script>
+const B=60/128, BAR=4*B;
+const $=id=>document.getElementById(id), $$=s=>[...document.querySelectorAll(s)];
+const cl=x=>Math.max(0,Math.min(1,x));
+const p=(t,a,d)=>cl((t-a)/d);
+const outC=x=>1-Math.pow(1-x,3);
+const outB=x=>{const c1=1.9,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const scenes=[['s1',0,BAR],['s2',BAR,2*BAR],['s3',2*BAR,4*BAR],['s4',4*BAR,5*BAR],['s5',5*BAR,6*BAR],['s6',6*BAR,7*BAR],['s7',7*BAR,8*BAR],['s8',8*BAR,9*BAR],['s9',9*BAR,10*BAR],['s10',10*BAR,99]];
+const themes=[['#6EC6FF','#6EF0FF'],['#FF8A5E','#FFC15E'],['#5EE6A8','#B8FF6E'],['#C77DFF','#FF6EC7']];
+const codeTxt="public class MyGadget : GadgetBase\n{\n    public override FrameworkElement CreateView()\n        => Ui.Label(\"\u2068שלום עולם!\u2069\", 28);\n}";
+function render(t){
+  // הבהוב רקע על כל פעמה אחרי הפתיחה
+  const beatPh=(t%B)/B;
+  $('flash').style.opacity = t>BAR && t<10*BAR ? 0.07*Math.exp(-beatPh*6) : 0;
+  $('bg').style.transform=`translate(${Math.sin(t*0.6)*60}px,${Math.cos(t*0.5)*40}px) scale(${1+0.03*Math.exp(-beatPh*5)*(t>BAR?1:0)})`;
+  // הבזק חזק במעבר לכותרת
+  if (t>=BAR && t<BAR+0.25) $('flash').style.opacity=0.5*(1-(t-BAR)/0.25);
+  for(const [id,a,b] of scenes){
+    const el=$(id); const v=p(t,a,0.1)*(1-p(t,b-0.08,0.08));
+    el.style.opacity=v; el.style.visibility=v>0?'visible':'hidden';
+  }
+  // 1
+  let l=t;
+  const s1=outB(p(l,0.1,0.55));
+  $('logo1').style.transform=`translate(-50%,-50%) scale(${s1*(1+0.25*p(l,1.6,0.3))}) rotate(${(1-s1)*-90}deg)`;
+  [['ring1',0.5],['ring2',0.95]].forEach(([id,st])=>{const k=p(l,st,0.8);$(id).style.transform=`translate(-50%,-50%) scale(${0.8+k*1.6})`;$(id).style.opacity=k>0?(1-k):0;});
+  $('hi').style.opacity=p(l,0.9,0.25); $('hi').style.transform=`translate(-50%,-50%) translateY(${(1-outC(p(l,0.9,0.3)))*40}px)`;
+  // 2
+  l=t-BAR;
+  const k2=outC(p(l,0,0.22));
+  $('t2').style.transform=`scale(${1.8-0.8*k2})`; $('t2').style.filter=`blur(${(1-k2)*14}px)`; $('t2').style.opacity=k2;
+  $('sub2').style.opacity=p(l,2*B,0.2); $('sub2').style.transform=`translateY(${(1-outC(p(l,2*B,0.3)))*30}px)`;
+  // 3
+  l=t-2*BAR;
+  $$('.b3').forEach((e,i)=>{const k=outB(p(l,0.05+i*B/2*1.0,0.35)); e.style.opacity=cl(k*1.5); e.style.transform=`translateY(${(1-k)*120}px) scale(${0.5+0.5*k})`;});
+  $('n17').textContent=Math.round(17*outC(p(l,0,1.2)));
+  $('desk').style.transform=`scale(${1+0.04*p(l,0,2*BAR)})`;
+  $('cap3').style.opacity=p(l,0,0.2);
+  // 4: מילה על כל פעמה
+  l=t-4*BAR;
+  $$('.w4').forEach((e,i)=>{const a=i*B; const on=l>=a&&l<a+B; const k=outC(p(l,a,0.15)); e.style.opacity=on?1:0; e.style.transform=`translate(-50%,-50%) scale(${1.5-0.5*k}) rotate(${(i%2?3:-3)*(1-k)}deg)`;});
+  // 5: ממיר
+  l=t-5*BAR;
+  const typed = l<B*0.6?'':l<B*1.1?'5':'50';
+  $('typed').textContent=typed; $('caret').style.opacity=(Math.floor(l/0.25)%2)?0:1;
+  const val=typed==='50'?50*outC(p(l,B*1.1,0.5)):typed==='5'?5:0;
+  $('res5').textContent='₪'+(val*3.65).toFixed(2); $('res5b').textContent='€'+(val*0.92).toFixed(2);
+  $('conv').style.transform=`translateX(${(1-outC(p(l,0,0.3)))*-200}px)`;
+  $('cap5').style.transform=`translateX(${(1-outC(p(l,0.05,0.3)))*200}px)`;
+  // 6: היסטוריה
+  l=t-6*BAR;
+  $$('.i6').forEach((e,i)=>{const k=outC(p(l,i*B/2,0.25)); e.style.opacity=k; e.style.transform=`translateX(${(1-k)*-80}px)`;});
+  $$('.k6').forEach((e,i)=>{const a=2*B+i*B/2; const down=l>=a&&l<a+0.18; const k=outB(p(l,1.5*B+i*0.08,0.25));
+    e.style.opacity=k>0?1:0; e.style.transform=`translateY(${down?8:0}px) scale(${k})`; e.style.boxShadow=down?'0 0 0 #0006':'0 8px 0 #0006'; e.style.background=down?'#6EC6FF88':'#FFFFFF22';});
+  // 7: ערכות נושא מתחלפות בכל פעמה
+  l=t-7*BAR;
+  const th=themes[Math.max(0,Math.floor(l/B))%themes.length];
+  $$('.arc7').forEach(e=>e.setAttribute('stroke',th[0]));
+  $$('.bar7').forEach(e=>e.style.background=`linear-gradient(90deg,${th[0]},${th[1]})`);
+  $$('.t7').forEach(e=>{e.style.borderColor=th[0]+'AA'; e.style.background=`linear-gradient(180deg,${th[0]}40,#FFFFFF10)`;});
+  $('th').style.transform=`scale(${1+0.03*Math.exp(-((l%B)/B)*6)})`;
+  // 8: זיכרון
+  l=t-8*BAR;
+  $('mem').textContent=Math.round(180-(180-21)*outC(p(l,0.15,1.0)));
+  // 9: קוד
+  l=t-9*BAR;
+  $('code').textContent=codeTxt.slice(0,Math.floor(codeTxt.length*p(l,0.1,1.4)));
+  // 10: סיום
+  l=t-10*BAR;
+  const k10=outB(p(l,0,0.4));
+  $('logo10').style.transform=`scale(${k10})`;
+  $('t10').style.opacity=p(l,B/2,0.2); $('t10').style.transform=`scale(${1.3-0.3*outC(p(l,B/2,0.25))})`;
+  $('p10').style.opacity=p(l,1.5*B,0.25);
+  $('cr10').style.opacity=p(l,3*B,0.3);
+}
+window.render=render; render(0);
+</script></body></html>
