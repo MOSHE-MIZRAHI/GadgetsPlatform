@@ -108,5 +108,57 @@ internal static partial class UnitConverter
         return res;
     }
 
+    // ===== בחירה ידנית: רשימת יחידות לבורר והמרה ישירה בין שתי יחידות =====
+
+    /// <summary>היחידות שמוצגות בבורר הידני, לפי קבוצות. מפתח = קוד פנימי, ערך = שם בעברית.</summary>
+    public static readonly (string group, (string key, string name)[] items)[] PickerGroups =
+    [
+        ("אורך", [("mm", "מ״מ"), ("cm", "ס״מ"), ("m", "מטר"), ("km", "ק״מ"), ("in", "אינץ'"), ("ft", "רגל"), ("yd", "יארד"), ("mi", "מייל")]),
+        ("משקל", [("g", "גרם"), ("kg", "ק״ג"), ("oz", "אונקיה"), ("lb", "פאונד")]),
+        ("נפח", [("ml", "מ״ל"), ("l", "ליטר"), ("gal", "גלון")]),
+        ("טמפרטורה", [("C", "°C"), ("F", "°F")]),
+        ("מהירות", [("kmh", "קמ״ש"), ("mph", "mph")]),
+    ];
+
+    // יעד ברירת מחדל לכל יחידה (ההמרה השימושית ביותר)
+    private static readonly Dictionary<string, string> DefaultTargets = new()
+    {
+        ["mm"] = "in", ["cm"] = "in", ["m"] = "ft", ["km"] = "mi", ["in"] = "cm", ["ft"] = "m", ["yd"] = "m", ["mi"] = "km",
+        ["g"] = "oz", ["kg"] = "lb", ["oz"] = "g", ["lb"] = "kg", ["ml"] = "l", ["l"] = "gal", ["gal"] = "l",
+        ["C"] = "F", ["F"] = "C", ["kmh"] = "mph", ["mph"] = "kmh",
+    };
+
+    /// <summary>השם בעברית של יחידה מהבורר.</summary>
+    public static string PickerName(string key) =>
+        PickerGroups.SelectMany(g => g.items).FirstOrDefault(i => i.key == key).name ?? key;
+
+    /// <summary>קוד היחידה בבורר שמתאים ליחידה שזוהתה בטקסט ("inches" → "in").</summary>
+    public static string? ToPickerKey(string unit)
+    {
+        if (unit is "C" or "F") return unit;
+        if (!Units.TryGetValue(unit, out var u)) return null;
+        return PickerGroups.SelectMany(g => g.items).Select(i => i.key)
+            .FirstOrDefault(k => Units.TryGetValue(k, out var p) && p.kind == u.kind && Math.Abs(p.factor - u.factor) < 1e-9);
+    }
+
+    /// <summary>סוג היחידה: len/mass/vol/speed/temp.</summary>
+    public static string KindOf(string key) => key is "C" or "F" ? "temp" : Units.TryGetValue(key, out var u) ? u.kind : "";
+
+    /// <summary>היחידות מאותו סוג (לבורר היעד).</summary>
+    public static (string key, string name)[] SameKind(string key) =>
+        PickerGroups.SelectMany(g => g.items).Where(i => KindOf(i.key) == KindOf(key)).ToArray();
+
+    public static string DefaultTarget(string key) => DefaultTargets.GetValueOrDefault(key, key);
+
+    /// <summary>המרה ישירה בין שתי יחידות מאותו סוג. null אם אינן תואמות.</summary>
+    public static double? Convert(double value, string from, string to)
+    {
+        if (KindOf(from) != KindOf(to) || KindOf(from) == "") return null;
+        if (from == to) return value;
+        if (from == "C") return value * 9 / 5 + 32;
+        if (from == "F") return (value - 32) * 5 / 9;
+        return value * Units[from].factor / Units[to].factor;
+    }
+
     public static string N(double v) => Common.Format.Number(v);
 }
