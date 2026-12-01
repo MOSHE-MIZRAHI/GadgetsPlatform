@@ -38,6 +38,9 @@
          הקובץ גדול יותר בדיסק, אבל ה-zip להורדה דוחס אותו. -->
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- בלי "composite": ספריות .NET כבר מגיעות מהודרות מראש; הידור composite שלהן מחדש ניפח את הקובץ בכ-60MB -->
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+    <SelfContainedComposite>false</SelfContainedComposite>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
@@ -49,6 +52,15 @@
     <EmbedBuiltInPlugins>true</EmbedBuiltInPlugins>
     <Obfuscate>true</Obfuscate>
   </PropertyGroup>
+
+  <!--
+    הקטנת משקל בלי לגרוע מתכונה: ספריית ההקשרים של Windows (Microsoft.Windows.SDK.NET, כ-54MB אחרי
+    הידור מוקדם) משמשת רק בחלק קטן ממנה (נגן המדיה). מדלגים על ההידור המוקדם שלה, וכך היא נארזת
+    בגודלה המקורי (כ-25MB). הספרייה נשארת שלמה, כך שגם תוספים חיצוניים יכולים להשתמש בכל ממשקי WinRT.
+  -->
+  <ItemGroup Condition="'$(SingleExe)' == 'true'">
+    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll" />
+  </ItemGroup>
 
   <!-- לא מערפלים: מחלקות XAML (נטענות לפי שם), והגדרות שנשמרות ל-JSON לפי שמות המאפיינים -->
   <ItemGroup>

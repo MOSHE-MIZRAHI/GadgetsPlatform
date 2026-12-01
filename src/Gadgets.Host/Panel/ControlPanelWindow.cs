@@ -162,9 +162,12 @@ internal sealed class ControlPanelWindow : Window
             _tray.ShowBalloon(Loc.Format("Tray_PluginsReloaded", _mgr.Catalog.All.Count, _mgr.Catalog.Errors.Count));
         }));
         tools.Children.Add(Button(Loc.Get("Tray_OpenPluginsFolder"), () => OpenPath(PluginCatalog.UserDirectory, isFolder: true)));
+        tools.Children.Add(Button(Loc.Get("Panel_NewGroup"), () => { _groupBuilder = !_groupBuilder; Navigate("gadgets"); }, accent: _groupBuilder));
         if (_mgr.BubbleCount > 0)
             tools.Children.Add(ConfirmButton(Loc.Get("Panel_RemoveAll"), () => { _mgr.RemoveAllBubbles(); Navigate("gadgets"); }));
         page.Children.Add(tools);
+        if (_groupBuilder) page.Children.Add(GroupBuilder());
+        if (_mgr.Groups.Any()) page.Children.Add(GroupList());
 
         foreach (var group in _mgr.Catalog.All.OrderBy(p => p.Manifest.Category).ThenBy(p => p.Manifest.Name).GroupBy(p => p.Manifest.Category))
         {
@@ -178,6 +181,106 @@ internal sealed class ControlPanelWindow : Window
             foreach (var p in group) wrap.Children.Add(GadgetCard(p));
             page.Children.Add(wrap);
         }
+        return page;
+    }
+
+    // ---------- בועה משולבת ----------
+    private bool _groupBuilder;
+    private readonly List<string> _groupPick = [];
+    private string _groupLayout = GroupLayouts.Row;
+
+    /// <summary>בונה בועה משולבת: בחירת 2 עד 4 גאדג'טים וצורת תצוגה.</summary>
+    private UIElement GroupBuilder()
+    {
+        var stack = new StackPanel();
+        stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_NewGroup"), FontSize = 15, FontWeight = FontWeights.SemiBold });
+        stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_GroupPick"), FontSize = 12.5, Foreground = Subtle(), Margin = new Thickness(0, 4, 0, 10), TextWrapping = TextWrapping.Wrap });
+
+        _groupPick.RemoveAll(id => _mgr.Catalog.Find(id) is null);
+        Button create = null!;
+        var picks = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var boxes = new List<CheckBox>();
+        foreach (var p in _mgr.Catalog.All.OrderBy(p => p.Manifest.Category).ThenBy(p => p.Manifest.Name))
+        {
+            var m = p.Manifest;
+            var blocked = !m.AllowMultiple && _mgr.IsGadgetOpen(m.Id);
+            var cb = new CheckBox
+            {
+                Content = $"{(m.Icon.Length <= 4 ? m.Icon : "◻")} {m.Name}",
+                IsChecked = _groupPick.Contains(m.Id),
+                IsEnabled = !blocked,
+                Width = 250,
+                Margin = new Thickness(0, 0, 10, 6),
+                ToolTip = blocked ? Loc.Get("Panel_GroupAlreadyOpen") : m.Description,
+            };
+            if (TryFindResource("BubbleToggle") is Style st) cb.Style = st;
+            cb.FontSize = 12.5;
+            var id = m.Id;
+            cb.Checked += (_, _) =>
+            {
+                if (_groupPick.Count >= 4) { cb.IsChecked = false; return; } // עד 4 גאדג'טים
+                if (!_groupPick.Contains(id)) _groupPick.Add(id);
+                create.IsEnabled = _groupPick.Count >= 2;
+            };
+            cb.Unchecked += (_, _) => { _groupPick.Remove(id); create.IsEnabled = _groupPick.Count >= 2; };
+            boxes.Add(cb);
+            picks.Children.Add(cb);
+        }
+        stack.Children.Add(picks);
+
+        stack.Children.Add(new TextBlock { Text = Loc.Get("Group_Layout"), FontSize = 13, Margin = new Thickness(0, 0, 0, 6) });
+        var layout = Choice("newGroupLayout", _groupLayout,
+            GroupLayouts.All.Select(l => (l, "Group_Layout_" + l)).ToArray(), v => _groupLayout = v);
+        if (layout is FrameworkElement fe) { fe.MaxWidth = 620; fe.HorizontalAlignment = HorizontalAlignment.Left; fe.Margin = new Thickness(0, 0, 0, 12); }
+        stack.Children.Add(layout);
+
+        var buttons = new WrapPanel();
+        create = Button(Loc.Get("Panel_GroupCreate"), () =>
+        {
+            if (_groupPick.Count < 2) return;
+            _mgr.AddGroup(_groupPick.ToList(), _groupLayout);
+            _groupPick.Clear();
+            _groupBuilder = false;
+            Navigate("gadgets");
+        }, accent: true);
+        create.IsEnabled = _groupPick.Count >= 2;
+        buttons.Children.Add(create);
+        buttons.Children.Add(Button(Loc.Get("Bubble_Close"), () => { _groupBuilder = false; Navigate("gadgets"); }));
+        stack.Children.Add(buttons);
+        var card = Card(stack);
+        card.Margin = new Thickness(0, 0, 14, 18);
+        return card;
+    }
+
+    /// <summary>רשימת הבועות המשולבות הפתוחות, עם הצגה והסרה.</summary>
+    private UIElement GroupList()
+    {
+        var page = new StackPanel();
+        page.Children.Add(new TextBlock
+        {
+            Text = Loc.Get("Panel_GroupsTitle"),
+            FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 8, 2, 8),
+            Foreground = Subtle(),
+        });
+        var wrap = new WrapPanel();
+        foreach (var g in _mgr.Groups.ToList())
+        {
+            var stack = new StackPanel();
+            stack.Children.Add(new TextBlock { Text = "🫧 " + Loc.Get("Group_Title"), FontSize = 14.5, FontWeight = FontWeights.SemiBold, FontFamily = new FontFamily("Segoe UI Emoji, Segoe UI") });
+            stack.Children.Add(new TextBlock
+            {
+                Text = g.DisplayName + " · " + Loc.Get("Group_Layout_" + (g.State.GroupLayout ?? GroupLayouts.Row)),
+                FontSize = 12, TextWrapping = TextWrapping.Wrap, Height = 34,
+                Margin = new Thickness(0, 6, 0, 10), Foreground = Subtle(), TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            var buttons = new WrapPanel();
+            var bubble = g;
+            buttons.Children.Add(Button(Loc.Get("Panel_Show"), () => { if (_mgr.IsHiddenByUser) _mgr.ShowAll(); bubble.Flash(); }));
+            buttons.Children.Add(ConfirmButton(Loc.Get("Panel_Remove"), () => _mgr.RemoveBubble(bubble)));
+            stack.Children.Add(buttons);
+            wrap.Children.Add(Card(stack, width: 268));
+        }
+        page.Children.Add(wrap);
         return page;
     }
 

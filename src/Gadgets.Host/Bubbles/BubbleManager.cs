@@ -68,7 +68,8 @@ internal sealed class BubbleManager : IDisposable
     {
         foreach (var state in Settings.Bubbles.ToList())
         {
-            if (!GadgetSettingsStore.IsSafeId(state.InstanceId))
+            if (!GadgetSettingsStore.IsSafeId(state.InstanceId) ||
+                (state.Members != null && state.Members.Any(m => !GadgetSettingsStore.IsSafeId(m.InstanceId))))
             {
                 Settings.Bubbles.Remove(state);
                 continue;
@@ -83,7 +84,8 @@ internal sealed class BubbleManager : IDisposable
         var plugin = Catalog.Find(gadgetId);
         if (plugin is null) return;
 
-        var existing = _bubbles.FirstOrDefault(b => b.State.GadgetId.Equals(gadgetId, StringComparison.OrdinalIgnoreCase));
+        // גאדג'ט שאינו מרובה עשוי להיות פתוח גם בתוך בועה משולבת
+        var existing = _bubbles.FirstOrDefault(b => b.ContainsGadget(gadgetId));
         if (existing != null && !plugin.Manifest.AllowMultiple)
         {
             if (_hiddenByUser) ShowAll();
@@ -102,6 +104,31 @@ internal sealed class BubbleManager : IDisposable
         if (_hiddenByUser) ShowAll();
         Spawn(state);
     }
+
+    /// <summary>יוצר בועה משולבת עם 2 עד 4 גאדג'טים, בצורת התצוגה שנבחרה.</summary>
+    public void AddGroup(IReadOnlyList<string> gadgetIds, string layout)
+    {
+        var ids = gadgetIds.Where(id => Catalog.Find(id) != null).Distinct(StringComparer.OrdinalIgnoreCase).Take(4).ToList();
+        if (ids.Count < 2) return;
+        var state = new BubbleState
+        {
+            InstanceId = Guid.NewGuid().ToString("N")[..12],
+            GadgetId = GroupLayouts.GroupGadgetId,
+            Layer = Settings.DefaultLayer,
+            GroupLayout = GroupLayouts.All.Contains(layout) ? layout : GroupLayouts.Row,
+            Members = ids.Select(id => new GroupMember { GadgetId = Catalog.Find(id)!.Manifest.Id, InstanceId = Guid.NewGuid().ToString("N")[..12] }).ToList(),
+        };
+        Settings.Bubbles.Add(state);
+        Store.RequestSave();
+        if (_hiddenByUser) ShowAll();
+        Spawn(state);
+    }
+
+    /// <summary>האם גאדג'ט פתוח כרגע באיזושהי בועה (רגילה או משולבת).</summary>
+    public bool IsGadgetOpen(string gadgetId) => _bubbles.Any(b => b.ContainsGadget(gadgetId));
+
+    /// <summary>כל הבועות המשולבות שעל המסך.</summary>
+    public IEnumerable<BubbleWindow> Groups => _bubbles.Where(b => b.IsGroup);
 
     private void Spawn(BubbleState state)
     {
@@ -149,7 +176,7 @@ internal sealed class BubbleManager : IDisposable
     public void ShowGadget(string gadgetId)
     {
         if (_hiddenByUser) ShowAll();
-        foreach (var b in BubblesOf(gadgetId)) b.Flash();
+        foreach (var b in _bubbles.Where(b => b.ContainsGadget(gadgetId))) b.Flash();
     }
 
     /// <summary>מסיר את כל הבועות של גאדג'ט (מלוח הבקרה).</summary>
@@ -183,8 +210,9 @@ internal sealed class BubbleManager : IDisposable
         foreach (var b in BubblesOf(gadgetId)) b.SetScale(1.0, save: true);
     }
 
+    /// <summary>הבועות הרגילות (לא משולבות) של גאדג'ט.</summary>
     public IEnumerable<BubbleWindow> BubblesOf(string gadgetId) =>
-        _bubbles.Where(b => b.State.GadgetId.Equals(gadgetId, StringComparison.OrdinalIgnoreCase));
+        _bubbles.Where(b => !b.IsGroup && b.State.GadgetId.Equals(gadgetId, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>מחיל מחדש את השכבה על כל הבועות (אחרי שינוי אסטרטגיית שולחן העבודה).</summary>
     public void ReapplyLayers()
@@ -247,8 +275,8 @@ internal sealed class BubbleManager : IDisposable
     {
         var plugins = Catalog.FindByException(ex);
         if (plugins.Count == 0) return false;
-        foreach (var b in _bubbles.Where(b => b.Plugin != null && plugins.Contains(b.Plugin)).ToList())
-            b.HandleCrash(ex);
+        foreach (var b in _bubbles.Where(b => b.HostsAny(plugins)).ToList())
+            b.HandleCrash(ex, plugins);
         return true;
     }
 

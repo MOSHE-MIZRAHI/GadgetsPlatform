@@ -71,6 +71,18 @@
   <data name="Panel_Open" xml:space="preserve"><value>פתיחה</value></data>
   <data name="Panel_Hotkey" xml:space="preserve"><value>קיצור מקלדת להצגה/הסתרה של כל הבועות: {0}</value></data>
   <data name="Panel_RemoveAll" xml:space="preserve"><value>סגירת כל הבועות</value></data>
+  <data name="Panel_NewGroup" xml:space="preserve"><value>בועה משולבת חדשה</value></data>
+  <data name="Panel_GroupPick" xml:space="preserve"><value>בחרו 2 עד 4 גאדג'טים שיוצגו יחד בבועה אחת. כל גאדג'ט שומר על ההגדרות שלו.</value></data>
+  <data name="Panel_GroupCreate" xml:space="preserve"><value>יצירת הבועה</value></data>
+  <data name="Panel_GroupsTitle" xml:space="preserve"><value>בועות משולבות</value></data>
+  <data name="Panel_GroupAlreadyOpen" xml:space="preserve"><value>הגאדג'ט כבר פתוח, ואפשר להפעיל אותו רק פעם אחת</value></data>
+  <data name="Group_Title" xml:space="preserve"><value>בועה משולבת</value></data>
+  <data name="Group_Layout" xml:space="preserve"><value>צורת תצוגה</value></data>
+  <data name="Group_Layout_row" xml:space="preserve"><value>זה לצד זה</value></data>
+  <data name="Group_Layout_column" xml:space="preserve"><value>אחד מעל השני</value></data>
+  <data name="Group_Layout_tabs" xml:space="preserve"><value>לשוניות</value></data>
+  <data name="Group_Layout_main" xml:space="preserve"><value>ראשי וקטנים</value></data>
+  <data name="Group_SwapHint" xml:space="preserve"><value>לחיצה מעבירה לתצוגה הראשית</value></data>
   <data name="Panel_DefaultLayer" xml:space="preserve"><value>בועות חדשות נפתחות במצב:</value></data>
   <data name="Panel_ApplyLayerAll" xml:space="preserve"><value>החלה גם על כל הבועות הפתוחות</value></data>
   <data name="Panel_StartTour" xml:space="preserve"><value>סיור מהיר בתוכנה</value></data>

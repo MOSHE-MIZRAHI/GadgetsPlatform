@@ -40,6 +40,39 @@ public sealed class BubbleState
     public BubbleLayer Layer { get; set; } = BubbleLayer.TopMost;
 
     public bool Locked { get; set; }
+
+    // ---------- בועה משולבת ----------
+
+    /// <summary>הגאדג'טים שבבועה משולבת (2 עד 3). null = בועה רגילה של גאדג'ט אחד.</summary>
+    public List<GroupMember>? Members { get; set; }
+
+    /// <summary>צורת התצוגה של בועה משולבת: row, column, tabs, main.</summary>
+    public string? GroupLayout { get; set; }
+
+    /// <summary>הלשונית הפעילה (בצורת "לשוניות").</summary>
+    public int ActiveIndex { get; set; }
+
+    [JsonIgnore]
+    public bool IsGroup => Members is { Count: > 0 };
+}
+
+/// <summary>גאדג'ט אחד בתוך בועה משולבת. לכל אחד קובץ הגדרות משלו לפי InstanceId.</summary>
+public sealed class GroupMember
+{
+    public string GadgetId { get; set; } = "";
+    public string InstanceId { get; set; } = "";
+
+    /// <summary>גודל בסיס שהגאדג'ט ביקש (RequestSize). null = ברירת המחדל מה-manifest.</summary>
+    public double? Width { get; set; }
+    public double? Height { get; set; }
+}
+
+/// <summary>מזהי צורות התצוגה של בועה משולבת.</summary>
+public static class GroupLayouts
+{
+    public const string Row = "row", Column = "column", Tabs = "tabs", Main = "main";
+    public static readonly string[] All = [Row, Column, Tabs, Main];
+    public const string GroupGadgetId = "group";
 }
 
 /// <summary>כל ההגדרות של המארח. נשמרות ב-%AppData%\GadgetsPlatform\settings.json.</summary>

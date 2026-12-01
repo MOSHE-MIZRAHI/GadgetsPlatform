@@ -91,6 +91,7 @@ public partial class BubbleWindow : Window
         ApplySize();
         Opacity = Math.Clamp(state.IdleOpacity, 0.2, 1.0);
         Title = m?.Name ?? state.GadgetId;
+        if (state.IsGroup) { InitGroup(); ApplySize(); }
 
         _leaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         _leaveTimer.Tick += (_, _) =>
@@ -170,7 +171,7 @@ public partial class BubbleWindow : Window
 
         // מצב חיסכון בזיכרון: ציור בתוכנה לכל בועה, חוץ מגאדג'טי HTML.
         // WebView2 מצויר דרך Direct3D ונשאר ריק בציור תוכנה, לכן הבועות שלו מקבלות האצת חומרה.
-        if (_mgr.Settings.LowMemoryRendering && Plugin?.IsWeb != true && source?.CompositionTarget is { } target)
+        if (_mgr.Settings.LowMemoryRendering && !UsesWeb && source?.CompositionTarget is { } target)
             target.RenderMode = RenderMode.SoftwareOnly;
 
         GlassEffect.Apply(Hwnd, _mgr.Settings.Glass);
@@ -345,6 +346,7 @@ public partial class BubbleWindow : Window
 
     private void LoadGadget()
     {
+        if (IsGroup) { LoadGroup(); return; }
         if (Plugin is null)
         {
             ShowError(Loc.Get("Bubble_LoadFailed"), State.GadgetId);
@@ -404,6 +406,7 @@ public partial class BubbleWindow : Window
 
     private void DisposeGadget()
     {
+        if (_slots != null) foreach (var slot in _slots) slot.DisposeGadget();
         var g = _gadget;
         _gadget = null;
         GadgetHost.Content = null;
@@ -415,6 +418,7 @@ public partial class BubbleWindow : Window
     /// <summary>קורא לקוד של התוסף בצורה מוגנת: חריגה מסמנת את הבועה כקורסת במקום להפיל את המארח.</summary>
     private void SafeGadgetCall(Action<IGadget> call)
     {
+        if (_slots != null) { foreach (var slot in _slots) slot.SafeCall(call); return; }
         if (_gadget is null) return;
         try { call(_gadget); }
         catch (Exception ex) { HandleCrash(ex); }
@@ -726,7 +730,7 @@ public partial class BubbleWindow : Window
         Wake();
 
         _uiInit = true;
-        SettingsTitle.Text = Plugin?.Manifest.Name ?? State.GadgetId;
+        SettingsTitle.Text = IsGroup ? Loc.Get("Group_Title") : Plugin?.Manifest.Name ?? State.GadgetId;
         OpacitySlider.Value = Math.Round(State.IdleOpacity * 100);
         OpacityValue.Text = $"{OpacitySlider.Value:0}%";
         LayerTopMost.IsChecked = State.Layer == BubbleLayer.TopMost;
@@ -778,6 +782,7 @@ public partial class BubbleWindow : Window
     private void BuildGadgetOptions()
     {
         GadgetOptionsPanel.Children.Clear();
+        if (IsGroup) { BuildGroupOptions(); return; }
         if (_gadget is null || _gadgetSettings is null || Plugin is null) return;
 
         // מתגים מה-manifest ומהגאדג'ט עצמו (IHasGadgetOptions)
@@ -815,7 +820,9 @@ public partial class BubbleWindow : Window
 
     private string DescribePermissions()
     {
-        var perms = Plugin?.Manifest.Permissions ?? [];
+        var perms = IsGroup
+            ? _slots!.SelectMany(s => s.Plugin?.Manifest.Permissions ?? []).Distinct().ToList()
+            : Plugin?.Manifest.Permissions ?? [];
         if (perms.Count == 0) return Loc.Get("Bubble_NoPermissions");
         return Loc.Format("Bubble_Permissions", string.Join(", ", perms.Select(p => Loc.Get("Perm_" + p))));
     }
@@ -884,6 +891,7 @@ public partial class BubbleWindow : Window
     internal void CloseByHost(bool deleteSettings)
     {
         _allowClose = true;
+        if (_slots != null) foreach (var slot in _slots) slot.Close(deleteSettings);
         DisposeGadget();
         if (deleteSettings) _gadgetSettings?.DeleteFile();
         else _gadgetSettings?.Flush();

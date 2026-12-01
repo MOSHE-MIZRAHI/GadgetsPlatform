@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.IO;
 using System.Text.Json;
@@ -83,10 +84,13 @@ public sealed class SettingsStore
     {
         SaveNow();
         var bundle = new ExportBundle { App = Current };
-        foreach (var b in Current.Bubbles)
+        // כולל ההגדרות של כל גאדג'ט שבתוך בועה משולבת
+        var ids = Current.Bubbles.SelectMany(b => (b.Members ?? []).Select(m => m.InstanceId).Prepend(b.InstanceId));
+        foreach (var id in ids)
         {
-            var f = GadgetSettingsStore.PathFor(b.InstanceId);
-            if (File.Exists(f)) bundle.GadgetSettings[b.InstanceId] = JsonDocument.Parse(File.ReadAllText(f)).RootElement.Clone();
+            if (!GadgetSettingsStore.IsSafeId(id)) continue;
+            var f = GadgetSettingsStore.PathFor(id);
+            if (File.Exists(f)) bundle.GadgetSettings[id] = JsonDocument.Parse(File.ReadAllText(f)).RootElement.Clone();
         }
         File.WriteAllText(targetFile, JsonSerializer.Serialize(bundle, JsonOptions));
     }
