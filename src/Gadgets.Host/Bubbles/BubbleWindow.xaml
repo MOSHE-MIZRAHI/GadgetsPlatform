@@ -24,6 +24,11 @@
                 BorderBrush="{StaticResource GlassBorderIdle}"
                 BorderThickness="1" />
 
+        <Border CornerRadius="{StaticResource BubbleRadius}"
+                Background="{StaticResource GlassSheen}"
+                Margin="1"
+                IsHitTestVisible="False" />
+
         <Border x:Name="GlowLayer"
                 CornerRadius="{StaticResource BubbleRadius}"
                 BorderBrush="{StaticResource GlassBorderGlow}"

@@ -4,8 +4,8 @@
     <!-- ===== ערכת העיצוב "זכוכית": צבעים, מברשות וסגנונות משותפים לכל הבועות ===== -->
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI, Arial</FontFamily>
-    <sys:Double x:Key="BubbleRadiusValue">18</sys:Double>
-    <CornerRadius x:Key="BubbleRadius">18</CornerRadius>
+    <sys:Double x:Key="BubbleRadiusValue">22</sys:Double>
+    <CornerRadius x:Key="BubbleRadius">22</CornerRadius>
 
     <Color x:Key="AccentColor">#FF6EC6FF</Color>
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
@@ -13,10 +13,18 @@
     <SolidColorBrush x:Key="SubtleTextBrush" Color="#B3FFFFFF" />
     <SolidColorBrush x:Key="DangerBrush" Color="#FFFF6B6B" />
 
-    <!-- מילוי הזכוכית: כהה ושקוף-למחצה, עם הדגשה עדינה בחלק העליון -->
+    <!-- מילוי הזכוכית: כהה ושקוף-למחצה, עם הדגשה עדינה בחלק העליון.
+         בלי טשטוש של DWM המילוי צריך להיות קצת יותר אטום כדי שהטקסט יהיה קריא. -->
     <LinearGradientBrush x:Key="GlassFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#5A2A2F3A" Offset="0" />
-        <GradientStop Color="#70161A22" Offset="1" />
+        <GradientStop Color="#C8343A48" Offset="0" />
+        <GradientStop Color="#D01A1E27" Offset="0.55" />
+        <GradientStop Color="#D8121620" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- ברק עדין בחלק העליון של הזכוכית -->
+    <LinearGradientBrush x:Key="GlassSheen" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#26FFFFFF" Offset="0" />
+        <GradientStop Color="#00FFFFFF" Offset="0.45" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="GlassBorderIdle" StartPoint="0,0" EndPoint="1,1">

@@ -67,5 +67,5 @@ dotnet publish src\Gadgets.Host\Gadgets.Host.csproj -c Release -r win-x64 --self
 
 **אם משהו לא עובד**
 - היומן נמצא ב-`%LocalAppData%\GadgetsPlatform\logs\host.log` (גם מהמגש: אפשרויות ← פתיחת קובץ היומן).
-- אם הזכוכית נראית שבורה, אפשר לסגור את התוכנה ולשנות ב-`%AppData%\GadgetsPlatform\settings.json` את `"Glass"` ל-`"Blur"` או `"None"`.
+- כברירת מחדל הזכוכית מצוירת בלי טשטוש של Windows, כדי שהפינות יהיו עגולות. אפשר לנסות טשטוש אמיתי (ניסיוני, עלול להציג מלבן סביב הבועה): לסגור את התוכנה ולשנות ב-`%AppData%\GadgetsPlatform\settings.json` את `"Glass"` ל-`"Blur"` או `"Acrylic"`.
 - אם "שולחן עבודה בלבד" לא מתנהג נכון, לשנות `"DesktopStrategy"` ל-`"BottomMost"`.

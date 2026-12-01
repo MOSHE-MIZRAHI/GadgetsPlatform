@@ -206,7 +206,8 @@ public partial class BubbleWindow : Window
     /// <summary>מחיל חיתוך פינות מעוגלות בגודל הפיזי הנוכחי.</summary>
     private void UpdateRegion()
     {
-        if (Hwnd == IntPtr.Zero || _mgr.Settings.Glass == GlassMode.None) return;
+        // חיתוך אזור נחוץ רק כשטשטוש DWM פעיל (מצב ניסיוני)
+        if (Hwnd == IntPtr.Zero || _mgr.Settings.Glass is GlassMode.None or GlassMode.Auto) return;
         if (!GetWindowRect(Hwnd, out var r)) return;
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var radius = (int)Math.Round((double)FindResource("BubbleRadiusValue") * scale);

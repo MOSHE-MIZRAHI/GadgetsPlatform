@@ -7,11 +7,17 @@ namespace Gadgets.Host.Interop;
 /// <summary>סוג אפקט הזכוכית מאחורי הבועה.</summary>
 public enum GlassMode
 {
-    /// <summary>בחירה אוטומטית: Acrylic ב-Windows 11, טשטוש רגיל ב-Windows 10 (חלק יותר בגרירה).</summary>
+    /// <summary>
+    /// ברירת המחדל: זכוכית מצוירת על ידי WPF, בלי טשטוש של DWM.
+    /// זו האפשרות היחידה שמבטיחה פינות מעוגלות נקיות: בחלון שקוף של WPF (layered)
+    /// הטשטוש של DWM מצויר על כל המלבן של החלון ומתעלם מחיתוך הפינות.
+    /// </summary>
     Auto,
+    /// <summary>ניסיוני: Acrylic של DWM. עלול להציג מלבן מטושטש סביב הבועה.</summary>
     Acrylic,
+    /// <summary>ניסיוני: טשטוש של DWM. עלול להציג מלבן מטושטש סביב הבועה.</summary>
     Blur,
-    /// <summary>ללא טשטוש, רק רקע שקוף-למחצה (הכי חסכוני).</summary>
+    /// <summary>ללא טשטוש (זהה ל-Auto).</summary>
     None,
 }
 
@@ -26,7 +32,8 @@ internal static class GlassEffect
     /// <summary>מחיל את האפקט. מחזיר false אם ה-API לא זמין (המראה יישאר שקוף-למחצה בלבד).</summary>
     public static bool Apply(IntPtr hwnd, GlassMode mode)
     {
-        if (mode == GlassMode.Auto) mode = IsWindows11 ? GlassMode.Acrylic : GlassMode.Blur;
+        // Auto ו-None: לא מפעילים טשטוש של DWM בכלל, כדי שהבועה תהיה עגולה באמת
+        if (mode is GlassMode.Auto or GlassMode.None) return false;
 
         var accent = new AccentPolicy
         {
