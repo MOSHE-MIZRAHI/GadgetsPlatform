@@ -1,0 +1,21 @@
+{
+  "id": "refresh-rate",
+  "name": "קצב רענון",
+  "description": "קצב הרענון של המסך, ומעבר בין קצבים בלחיצה",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🖥",
+  "category": "מערכת וחומרה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Hardware.RefreshRateGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 220,
+  "defaultHeight": 150,
+  "minWidth": 180,
+  "minHeight": 120,
+  "allowMultiple": false,
+  "permissions": [
+    "display"
+  ]
+}

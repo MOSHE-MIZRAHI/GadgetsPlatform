@@ -88,6 +88,16 @@ internal static class CoreAudio
         WithVolume(flow, v => v.SetMute(mute, ref ctx));
     }
 
+    /// <summary>עוצמת ערוץ אחד (0 = שמאל, 1 = ימין) של התקן ברירת המחדל. null אם אין ערוץ כזה.</summary>
+    public static float? GetChannel(Flow flow, uint channel) =>
+        WithVolume(flow, v => v.GetChannelCount(out var n) == 0 && channel < n && v.GetChannelVolumeLevelScalar(channel, out var l) == 0 ? l : (float?)null);
+
+    public static void SetChannel(Flow flow, uint channel, float level)
+    {
+        var ctx = Guid.Empty;
+        WithVolume(flow, v => v.GetChannelCount(out var n) == 0 && channel < n ? v.SetChannelVolumeLevelScalar(channel, Math.Clamp(level, 0f, 1f), ref ctx) : -1);
+    }
+
     // ===================== פנימי =====================
 
     private static IMMDeviceEnumerator CreateEnumerator() => (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();

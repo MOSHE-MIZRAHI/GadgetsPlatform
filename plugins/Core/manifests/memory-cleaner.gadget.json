@@ -1,0 +1,22 @@
+{
+  "id": "memory-cleaner",
+  "name": "מנקה זיכרון",
+  "description": "זיכרון בשימוש וניקוי זיכרון וקבצים זמניים בלחיצה",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🧹",
+  "category": "מערכת וחומרה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Hardware.MemoryCleanerGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 210,
+  "defaultHeight": 190,
+  "minWidth": 180,
+  "minHeight": 170,
+  "allowMultiple": false,
+  "permissions": [
+    "system.performance",
+    "filesystem"
+  ]
+}

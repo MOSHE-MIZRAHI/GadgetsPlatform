@@ -95,12 +95,13 @@ internal static class Ui
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Padding" Value="6,4" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="Template">
               <Setter.Value>
                 <ControlTemplate TargetType="Button">
                   <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10"
                           Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
-                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                   </Border>
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
@@ -190,6 +191,17 @@ internal static class Ui
         textBlock.Margin = new Thickness(0, 3, 0, 0);
         return new Button { Style = (Style)Styles["Tile"], Content = stack, Margin = new Thickness(3) };
     }
+
+    /// <summary>שורה לחיצה ברוחב מלא (ברשימות), בסגנון האריח.</summary>
+    public static Button RowButton(UIElement content, string? tooltip = null) => NoDrag(new Button
+    {
+        Style = (Style)Styles["Tile"],
+        Content = content,
+        HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        Padding = new Thickness(6, 3, 6, 3),
+        Margin = new Thickness(0, 1, 0, 1),
+        ToolTip = tooltip,
+    });
 
     /// <summary>כפתור טקסט קטן (גלולה).</summary>
     public static Button Chip(string text) => new()

@@ -1,0 +1,21 @@
+{
+  "id": "color-picker",
+  "name": "דוגם צבעים",
+  "description": "דגימת צבע מכל מקום במסך, עם זכוכית מגדלת",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🎨",
+  "category": "תצוגה וכלים חזותיים",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.VisualTools.ColorPickerGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 290,
+  "defaultHeight": 150,
+  "minWidth": 260,
+  "minHeight": 130,
+  "allowMultiple": false,
+  "permissions": [
+    "clipboard"
+  ]
+}

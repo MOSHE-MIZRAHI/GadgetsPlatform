@@ -1,0 +1,22 @@
+{
+  "id": "mini-translator",
+  "name": "מתרגם קטן",
+  "description": "תרגום טקסט מהלוח בין עברית לאנגלית",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🌐",
+  "category": "פרודוקטיביות וטקסט",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Text.MiniTranslatorGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 280,
+  "defaultHeight": 180,
+  "minWidth": 220,
+  "minHeight": 140,
+  "allowMultiple": false,
+  "permissions": [
+    "clipboard",
+    "network"
+  ]
+}

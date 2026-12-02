@@ -1,0 +1,23 @@
+{
+  "id": "macro-pad",
+  "name": "לוח מאקרו",
+  "description": "6 כפתורים: הפעלת תוכנה, הדבקת טקסט או Webhook",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🎛",
+  "category": "מערכת וחומרה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Hardware.MacroPadGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 280,
+  "defaultHeight": 190,
+  "minWidth": 220,
+  "minHeight": 150,
+  "allowMultiple": true,
+  "permissions": [
+    "filesystem",
+    "clipboard",
+    "network"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "pixel-loupe",
+  "name": "זכוכית מגדלת",
+  "description": "הגדלת פיקסלים מתחת לבועה או סביב הסמן",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🔍",
+  "category": "תצוגה וכלים חזותיים",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.VisualTools.PixelLoupeGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 240,
+  "defaultHeight": 200,
+  "minWidth": 160,
+  "minHeight": 140,
+  "allowMultiple": true,
+  "permissions": []
+}

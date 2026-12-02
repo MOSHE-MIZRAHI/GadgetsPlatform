@@ -1,0 +1,19 @@
+{
+  "id": "wellness-ring",
+  "name": "טבעות בריאות",
+  "description": "תזכורת לשתות מים ולהתיישר, בטבעות שמתרוקנות",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "💧",
+  "category": "פרודוקטיביות וטקסט",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Text.WellnessRingGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 220,
+  "defaultHeight": 150,
+  "minWidth": 200,
+  "minHeight": 140,
+  "allowMultiple": false,
+  "permissions": []
+}

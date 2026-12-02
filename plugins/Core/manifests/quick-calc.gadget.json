@@ -1,0 +1,21 @@
+{
+  "id": "quick-calc",
+  "name": "מחשבון מהיר",
+  "description": "חישובים תוך כדי הקלדה והמרת בסיסים (0xFF, 0b1010)",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🧮",
+  "category": "פרודוקטיביות וטקסט",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Text.QuickCalcGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 250,
+  "defaultHeight": 140,
+  "minWidth": 200,
+  "minHeight": 120,
+  "allowMultiple": true,
+  "permissions": [
+    "clipboard"
+  ]
+}

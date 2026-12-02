@@ -1,0 +1,22 @@
+{
+  "id": "image-ocr",
+  "name": "טקסט מתמונה",
+  "description": "זיהוי טקסט בתמונה במחשב עצמו (OCR) והעתקה ללוח",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🔠",
+  "category": "פרודוקטיביות וטקסט",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Text.ImageOcrGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 280,
+  "defaultHeight": 220,
+  "minWidth": 220,
+  "minHeight": 160,
+  "allowMultiple": false,
+  "permissions": [
+    "clipboard",
+    "filesystem"
+  ]
+}

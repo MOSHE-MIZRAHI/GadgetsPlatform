@@ -1,0 +1,21 @@
+{
+  "id": "calendar-peek",
+  "name": "הצצה ליומן",
+  "description": "ספירה לאחור לאירוע הבא וכפתור הצטרפות לפגישה",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "📅",
+  "category": "פרודוקטיביות וטקסט",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Text.CalendarPeekGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 260,
+  "defaultHeight": 170,
+  "minWidth": 220,
+  "minHeight": 150,
+  "allowMultiple": false,
+  "permissions": [
+    "network"
+  ]
+}

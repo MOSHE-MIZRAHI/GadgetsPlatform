@@ -80,21 +80,25 @@ internal sealed class TrayIcon : IDisposable
         var plugins = _mgr.Catalog.All.OrderBy(p => p.Manifest.Category).ThenBy(p => p.Manifest.Name).ToList();
         if (plugins.Count == 0)
             add.DropDownItems.Add(new ToolStripMenuItem(Loc.Get("Tray_NoGadgets")) { Enabled = false });
-        string? lastCategory = null;
-        foreach (var p in plugins)
+        // תת-תפריט לכל קטגוריה, כי יש הרבה גאדג'טים
+        foreach (var group in plugins.GroupBy(p => string.IsNullOrWhiteSpace(p.Manifest.Category) ? "כללי" : p.Manifest.Category))
         {
-            if (lastCategory != null && p.Manifest.Category != lastCategory) add.DropDownItems.Add(new ToolStripSeparator());
-            lastCategory = p.Manifest.Category;
-            var open = _mgr.Bubbles.Any(b => b.State.GadgetId.Equals(p.Manifest.Id, StringComparison.OrdinalIgnoreCase));
-            var label = (IsGlyph(p.Manifest.Icon) ? p.Manifest.Icon + "  " : "") + p.Manifest.Name;
-            var item = new ToolStripMenuItem(label)
+            var sub = new ToolStripMenuItem(group.Key);
+            sub.DropDown.RightToLeft = RightToLeft.Yes;
+            foreach (var p in group)
             {
-                Checked = open,
-                ToolTipText = p.Manifest.Description,
-            };
-            var id = p.Manifest.Id;
-            item.Click += (_, _) => _mgr.AddGadget(id);
-            add.DropDownItems.Add(item);
+                var open = _mgr.Bubbles.Any(b => b.State.GadgetId.Equals(p.Manifest.Id, StringComparison.OrdinalIgnoreCase));
+                var label = (IsGlyph(p.Manifest.Icon) ? p.Manifest.Icon + "  " : "") + p.Manifest.Name;
+                var item = new ToolStripMenuItem(label)
+                {
+                    Checked = open,
+                    ToolTipText = p.Manifest.Description,
+                };
+                var id = p.Manifest.Id;
+                item.Click += (_, _) => _mgr.AddGadget(id);
+                sub.DropDownItems.Add(item);
+            }
+            add.DropDownItems.Add(sub);
         }
         add.DropDown.RightToLeft = RightToLeft.Yes;
         _menu.Items.Add(add);

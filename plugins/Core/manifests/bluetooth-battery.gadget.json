@@ -1,0 +1,19 @@
+{
+  "id": "bluetooth-battery",
+  "name": "סוללות Bluetooth",
+  "description": "התקני Bluetooth מחוברים ואחוז הסוללה שלהם",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🎧",
+  "category": "מערכת וחומרה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Hardware.BluetoothBatteryGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 260,
+  "defaultHeight": 200,
+  "minWidth": 200,
+  "minHeight": 140,
+  "allowMultiple": false,
+  "permissions": []
+}

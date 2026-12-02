@@ -23,6 +23,15 @@ internal static class Format
         return gb >= 10 ? $"{gb:0} GB" : gb.ToString("0.0", Inv) + " GB";
     }
 
+    /// <summary>גודל בכל סדר גודל: B, KB, MB, GB.</summary>
+    public static string Bytes(double bytes) => bytes switch
+    {
+        < 1024 => $"{bytes:0} B",
+        < 1024 * 1024 => $"{bytes / 1024:0} KB",
+        < 1024d * 1024 * 1024 => $"{bytes / 1024 / 1024:0} MB",
+        _ => (bytes / 1024 / 1024 / 1024).ToString("0.0", Inv) + " GB",
+    };
+
     /// <summary>מספר "נקי": עד 2 ספרות אחרי הנקודה, עם מפריד אלפים.</summary>
     public static string Number(double v)
     {

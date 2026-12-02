@@ -1,0 +1,21 @@
+{
+  "id": "night-light",
+  "name": "אור לילה",
+  "description": "הפחתת אור כחול בכל המסכים במחוון",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🌙",
+  "category": "תצוגה וכלים חזותיים",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.VisualTools.NightLightGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 230,
+  "defaultHeight": 130,
+  "minWidth": 200,
+  "minHeight": 120,
+  "allowMultiple": false,
+  "permissions": [
+    "display"
+  ]
+}
