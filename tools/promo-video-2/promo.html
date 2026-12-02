@@ -37,7 +37,7 @@ background:linear-gradient(135deg,#140B2E,#2B0F45 50%,#3A1230)}
 </div></div>
 
 <div class="scene" id="s3">
-  <div id="cap3" class="c" style="top:105px;font-size:76px;font-weight:800;white-space:nowrap"><span id="n39" class="grad mono" style="font-family:inherit">39</span> גאדג'טים בחמש קטגוריות</div>
+  <div id="cap3" class="c" style="top:105px;font-size:76px;font-weight:800;white-space:nowrap"><span id="n39" class="grad mono" style="font-family:inherit">38</span> גאדג'טים בחמש קטגוריות</div>
   <div id="wall" style="position:absolute;inset:0"></div>
   <div id="cats" class="c" style="top:985px;white-space:nowrap"></div>
 </div>
@@ -128,7 +128,7 @@ background:linear-gradient(135deg,#140B2E,#2B0F45 50%,#3A1230)}
   <div class="c" style="text-align:center;width:1700px;top:520px">
     <img id="logo12" src="logo.svg" style="width:230px;height:230px;filter:drop-shadow(0 16px 50px #000a)">
     <div id="t12" style="font-size:110px;font-weight:800;letter-spacing:-2px;margin-top:10px">גאדג'טים <span class="grad">לווינדוס</span></div>
-    <div id="p12" class="sub" style="font-size:42px">קובץ EXE אחד · חסכונית במיוחד בזיכרון · 39 גאדג'טים</div>
+    <div id="p12" class="sub" style="font-size:42px">קובץ EXE אחד · חסכונית במיוחד בזיכרון · 38 גאדג'טים</div>
     <div id="cr12" style="font-size:30px;color:#E9D6EE;margin-top:34px">גרסה 0.12 · נכתב ונבנה ע"י משה מזרחי</div>
   </div>
 </div>
@@ -183,7 +183,7 @@ function render(t){
   $('t2').style.opacity=p(l,B*0.5,0.35); $('t2').style.letterSpacing=(-3+12*(1-outC(p(l,B*0.5,0.8))))+'px';
   $('u2').style.opacity=p(l,2*B,0.35); $('u2').style.transform=`translateY(${(1-outC(p(l,2*B,0.5)))*25}px)`;
   // 3
-  l=t-2*BAR; $('n39').textContent=Math.round(39*outC(p(l,0,1.8)));
+  l=t-2*BAR; $('n39').textContent=Math.round(38*outC(p(l,0,1.8)));
   $$('.w3').forEach((e,i)=>{const k=outB(p(l,0.15+i*B/3,0.5)); e.style.opacity=cl(k*1.4); e.style.transform=`translateY(${(1-k)*60}px) rotate(${(1-k)*(i%2?4:-4)}deg)`;});
   $$('.c3').forEach((e,i)=>{const k=outC(p(l,BAR+i*B/3,0.4)); e.style.opacity=k; e.style.display='inline-block'; e.style.transform=`translateY(${(1-k)*30}px)`;});
   $('wall').style.transform=`scale(${1.03-0.03*p(l,0,2*BAR)})`;
