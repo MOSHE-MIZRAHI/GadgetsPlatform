@@ -20,6 +20,7 @@ internal sealed class BubbleManager : IDisposable
     private readonly FullscreenDetector _fullscreen = new();
     private readonly ForegroundWatcher _foreground = new();
     private readonly DispatcherTimer _topMostTimer;
+    private readonly ContextWatcher _context = new();
     private readonly Dictionary<string, List<DateTime>> _respawns = [];
     private bool _hiddenByUser;
     private bool _hiddenByFullscreen;
@@ -59,6 +60,9 @@ internal sealed class BubbleManager : IDisposable
         _topMostTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
         _topMostTimer.Tick += (_, _) => { foreach (var b in _bubbles) b.ReassertTopMost(); };
         _topMostTimer.Start();
+
+        // מצב המחשב השתנה (מדיה, סוללה, נא לא להפריע): מחילים מחדש הצגה ושכבות
+        _context.Changed += () => { ApplyVisibility(); ReapplyLayers(); };
 
         PluginErrors.Raised += ex => { if (!TryRouteCrash(ex)) Logger.Error("חריגה בתוסף לא מזוהה", ex); };
     }
@@ -147,7 +151,9 @@ internal sealed class BubbleManager : IDisposable
     {
         Settings.Bubbles.Remove(w.State);
         Store.RequestSave();
-        w.CloseByHost(deleteSettings: true);
+        // אם הבועה שמורה בפרופיל, משאירים את קובץ ההגדרות שלה כדי שהפרופיל ייפתח כמו שנשמר
+        var inProfile = Settings.Profiles.Any(p => p.Bubbles.Any(b => b.InstanceId == w.State.InstanceId));
+        w.CloseByHost(deleteSettings: !inProfile);
     }
 
     private void OnBubbleClosed(object? sender, EventArgs e)
@@ -249,9 +255,78 @@ internal sealed class BubbleManager : IDisposable
 
     public void OnSettingsChanged() => UpdateFullscreenVisibility();
 
-    /// <summary>במסך מלא מסתירים רק בועות "תמיד עליון" (בועות שולחן העבודה ממילא מתחת לאפליקציה).</summary>
-    private bool ShouldHide(BubbleWindow b) =>
-        _hiddenByUser || (_hiddenByFullscreen && b.State.Layer == BubbleLayer.TopMost);
+    /// <summary>
+    /// מתי להסתיר בועה: כשהמשתמש הסתיר הכל; במסך מלא (רק בועות "תמיד עליון", חוץ מבועות שהחוק שלהן הוא "רק במסך מלא");
+    /// ולפי חוק ההקשר של הבועה (רק במסך מלא / רק כשמתנגנת מדיה).
+    /// </summary>
+    private bool ShouldHide(BubbleWindow b)
+    {
+        if (_hiddenByUser) return true;
+        switch (b.State.ShowRule)
+        {
+            case "fullscreen": return !_fullscreen.IsFullscreen;
+            case "media": if (!_context.MediaPlaying) return true; break;
+        }
+        return _hiddenByFullscreen && EffectiveLayer(b.State) == BubbleLayer.TopMost;
+    }
+
+    /// <summary>
+    /// השכבה בפועל: סוללה חלשה מעלה ל"תמיד עליון" (אם הבועה ביקשה), ו"נא לא להפריע" מוריד
+    /// בועות "תמיד עליון" לשולחן העבודה (אם ההגדרה פעילה).
+    /// </summary>
+    public BubbleLayer EffectiveLayer(BubbleState s)
+    {
+        if (s.TopOnLowBattery && _context.LowBattery) return BubbleLayer.TopMost;
+        if (s.Layer == BubbleLayer.TopMost && Settings.FocusAssistDemote && _context.DoNotDisturb) return BubbleLayer.Desktop;
+        return s.Layer;
+    }
+
+    /// <summary>הבועה שינתה חוק הקשר: מחילים מיד.</summary>
+    public void OnRulesChanged()
+    {
+        Store.RequestSave();
+        ApplyVisibility();
+        ReapplyLayers();
+    }
+
+    // ---------- פרופילים ----------
+
+    private static List<BubbleState> Clone(List<BubbleState> list) =>
+        System.Text.Json.JsonSerializer.Deserialize<List<BubbleState>>(
+            System.Text.Json.JsonSerializer.Serialize(list, SettingsStore.JsonOptions), SettingsStore.JsonOptions) ?? [];
+
+    /// <summary>שומר את סידור הבועות הנוכחי בשם (דורס פרופיל קיים באותו שם).</summary>
+    public void SaveProfile(string name)
+    {
+        name = name.Trim();
+        if (name.Length == 0) return;
+        foreach (var b in _bubbles) b.FlushState();
+        Settings.Profiles.RemoveAll(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        Settings.Profiles.Add(new WorkspaceProfile { Name = name, Bubbles = Clone(Settings.Bubbles) });
+        Store.RequestSave();
+    }
+
+    /// <summary>עובר לפרופיל: סוגר את הבועות הנוכחיות (ההגדרות שלהן נשמרות) ופותח את הבועות של הפרופיל.</summary>
+    public void LoadProfile(string name)
+    {
+        var p = Settings.Profiles.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (p is null) return;
+        foreach (var b in _bubbles.ToList()) b.CloseByHost(deleteSettings: false);
+        _bubbles.Clear();
+        _cascade = 0;
+        Settings.Bubbles = Clone(p.Bubbles);
+        Store.RequestSave();
+        if (_hiddenByUser) _hiddenByUser = false;
+        RestoreAll();
+        UpdateFullscreenVisibility();
+        BubblesChanged?.Invoke();
+    }
+
+    public void DeleteProfile(string name)
+    {
+        Settings.Profiles.RemoveAll(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        Store.RequestSave();
+    }
 
     private void ApplyVisibility()
     {
@@ -340,6 +415,7 @@ internal sealed class BubbleManager : IDisposable
     public void Dispose()
     {
         _topMostTimer.Stop();
+        _context.Dispose();
         _fullscreen.Dispose();
         _foreground.Dispose();
         Store.SaveNow();

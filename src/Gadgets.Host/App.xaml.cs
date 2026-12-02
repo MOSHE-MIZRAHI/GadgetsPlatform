@@ -52,6 +52,7 @@ public partial class App : Application
 
         _store = new SettingsStore();
         _store.Load();
+        Themes.ThemeManager.UseSystemAccent = _store.Current.UseWindowsAccent;
         Themes.ThemeManager.Apply(_store.Current.Theme);
 
         // מצב חיסכון בזיכרון: כל בועה (חוץ מ-HTML) ולוח הבקרה מצוירים בתוכנה, ראו BubbleWindow.OnSourceInitialized.

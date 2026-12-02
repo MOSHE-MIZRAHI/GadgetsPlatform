@@ -43,6 +43,15 @@ internal sealed class ControlPanelWindow : Window
         _mgr = mgr;
         _tray = tray;
         Title = Loc.Get("Panel_Title") + " · " + Loc.Get("AppName");
+        // גרירת קובץ zip של תוסף לחלון מתקינה אותו
+        AllowDrop = true;
+        DragOver += (_, e) =>
+        {
+            e.Effects = e.Data.GetData(DataFormats.FileDrop) is string[] f && f.Any(x => x.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        };
+        Drop += OnDropFiles;
         Icon = AppIcon.Image;
         Width = 900;
         Height = 620;
@@ -179,6 +188,7 @@ internal sealed class ControlPanelWindow : Window
         page.Children.Add(tools);
         if (_groupBuilder) page.Children.Add(GroupBuilder());
         if (_mgr.Groups.Any()) page.Children.Add(GroupList());
+        page.Children.Add(ProfilesCard());
 
         // חמש קטגוריות קבועות בלשוניות; קטגוריות של תוספים חיצוניים מצטרפות אחריהן
         var cats = Categories.Concat(_mgr.Catalog.All.Select(CategoryOf).Where(c => !Categories.Contains(c)).Distinct().OrderBy(c => c)).ToList();
@@ -220,6 +230,71 @@ internal sealed class ControlPanelWindow : Window
     private static readonly string[] Categories = ["מערכת וחומרה", "מדיה ושמע", "תצוגה וכלים חזותיים", "פרודוקטיביות וטקסט", "רשת וכלים"];
     private string _category = "";
     private static string CategoryOf(PluginInfo p) => string.IsNullOrWhiteSpace(p.Manifest.Category) ? "כללי" : p.Manifest.Category.Trim();
+
+    // ---------- פרופילים ----------
+
+    /// <summary>פרופילים: שמירת הסידור הנוכחי בשם, ומעבר בין סידורים שמורים.</summary>
+    private UIElement ProfilesCard()
+    {
+        var stack = new StackPanel();
+        stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_Profiles"), FontSize = 15, FontWeight = FontWeights.SemiBold });
+        stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_ProfilesHint"), FontSize = 12.5, Foreground = Subtle(), Margin = new Thickness(0, 4, 0, 10), TextWrapping = TextWrapping.Wrap });
+
+        var saveRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var name = new TextBox { MinWidth = 200, FontSize = 13, Padding = new Thickness(6, 4, 6, 4), VerticalContentAlignment = VerticalAlignment.Center };
+        var save = Button(Loc.Get("Panel_ProfileSave"), () =>
+        {
+            if (name.Text.Trim().Length == 0) return;
+            _mgr.SaveProfile(name.Text);
+            Navigate("gadgets");
+        }, accent: true);
+        save.Margin = new Thickness(8, 0, 0, 0);
+        DockPanel.SetDock(save, Dock.Right);
+        saveRow.Children.Add(save);
+        saveRow.Children.Add(name);
+        stack.Children.Add(saveRow);
+
+        foreach (var p in _mgr.Settings.Profiles.ToList())
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            var n = p.Name;
+            buttons.Children.Add(Button(Loc.Get("Panel_ProfileLoad"), () => { _mgr.LoadProfile(n); Navigate("gadgets"); }));
+            buttons.Children.Add(ConfirmButton(Loc.Get("Panel_Remove"), () => { _mgr.DeleteProfile(n); Navigate("gadgets"); }));
+            DockPanel.SetDock(buttons, Dock.Right);
+            row.Children.Add(buttons);
+            row.Children.Add(new TextBlock { Text = $"🗂 {p.Name}  ·  {Loc.Format("Panel_ProfileCount", p.Bubbles.Count)}", FontSize = 13, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            stack.Children.Add(row);
+        }
+        var card = Card(stack);
+        card.Margin = new Thickness(0, 0, 14, 18);
+        card.MaxWidth = 620;
+        card.HorizontalAlignment = HorizontalAlignment.Left;
+        return card;
+    }
+
+    // ---------- התקנת תוסף בגרירת zip ----------
+
+    private void OnDropFiles(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+        var installed = new List<string>();
+        foreach (var f in files.Where(f => f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)))
+        {
+            try { installed.Add(PluginInstaller.Install(f)); }
+            catch (Exception ex)
+            {
+                Logger.Warn($"התקנת התוסף {f} נכשלה: {ex.Message}");
+                MessageBox.Show(this, Loc.Format("Panel_InstallFailed", Path.GetFileName(f), ex.Message), Loc.Get("AppName"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, MessageBoxOptions.RtlReading);
+            }
+        }
+        if (installed.Count == 0) return;
+        _mgr.Catalog.Scan();
+        _category = "";
+        Navigate("gadgets");
+        _tray.ShowBalloon(Loc.Format("Panel_Installed", string.Join(", ", installed)));
+    }
 
     // ---------- בועה משולבת ----------
     private bool _groupBuilder;
@@ -458,6 +533,14 @@ internal sealed class ControlPanelWindow : Window
         behavior.Children.Add(Toggle("Tray_RunAtStartup", StartupManager.IsEnabled, StartupManager.SetEnabled));
         behavior.Children.Add(Toggle("Tray_HideOnFullscreen", s.HideOnFullscreen, v => { s.HideOnFullscreen = v; Save(); _mgr.OnSettingsChanged(); }));
         behavior.Children.Add(Toggle("Tray_SnapToEdges", s.SnapToEdges, v => { s.SnapToEdges = v; Save(); }));
+        behavior.Children.Add(Toggle("Panel_FocusAssistDemote", s.FocusAssistDemote, v => { s.FocusAssistDemote = v; Save(); _mgr.ReapplyLayers(); }));
+        behavior.Children.Add(Toggle("Panel_WindowsAccent", s.UseWindowsAccent, v =>
+        {
+            s.UseWindowsAccent = v;
+            Save();
+            ThemeManager.UseSystemAccent = v;
+            ThemeManager.Apply(s.Theme);
+        }));
 
         var touchValue = new TextBlock { FlowDirection = FlowDirection.LeftToRight, Foreground = Subtle(), FontSize = 12.5 };
         var touchRow = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };

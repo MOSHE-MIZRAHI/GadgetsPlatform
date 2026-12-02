@@ -191,6 +191,7 @@ public partial class BubbleWindow
 
     private const double GearRoom = 30;        // מקום לגלגל השיניים בצד ימין של שורת הלשוניות
     private Action? _relayoutTabs;
+    private readonly List<RadioButton> _tabButtons = [];
 
     /// <summary>
     /// לשוניות: כשיש מקום, כל לשונית מציגה סמל ושם מלא. כשאין מקום, הלשונית הפעילה מציגה שם מלא
@@ -206,6 +207,8 @@ public partial class BubbleWindow
         var body = new Grid();
         dock.Children.Add(body);
 
+        AttachSwipe(strip);
+        _tabButtons.Clear();
         var active = Math.Clamp(State.ActiveIndex, 0, _slots!.Count - 1);
         var labels = new List<TextBlock>();
         var fullWidths = new List<double>();
@@ -228,6 +231,7 @@ public partial class BubbleWindow
             tab.Checked += (_, _) => SelectTab(index);
             Grid.SetColumn(tab, i);
             strip.Children.Add(tab);
+            _tabButtons.Add(tab);
             labels.Add(label);
             // רוחב טבעי של הטקסט + ריפוד הלשונית (6+6) + שוליים (2+2) + מרווח קטן
             fullWidths.Add(TextWidth($"{s.Icon} {s.Name}") + 22);

@@ -41,6 +41,17 @@ public sealed class BubbleState
 
     public bool Locked { get; set; }
 
+    // ---------- עגינה וחוקי הקשר ----------
+
+    /// <summary>עגינה לקצה המסך: "left", "right", או null (לא עגונה). בועה עגונה מוסתרת כלשונית דקה ונשלפת בריחוף או במגע.</summary>
+    public string? Dock { get; set; }
+
+    /// <summary>מתי להציג את הבועה: null = תמיד, "fullscreen" = רק כשאפליקציה במסך מלא, "media" = רק כשמתנגנת מדיה.</summary>
+    public string? ShowRule { get; set; }
+
+    /// <summary>כשהסוללה יורדת מתחת ל-20% (ולא בטעינה), הבועה עוברת ל"תמיד עליון".</summary>
+    public bool TopOnLowBattery { get; set; }
+
     // ---------- בועה משולבת ----------
 
     /// <summary>הגאדג'טים שבבועה משולבת (2 עד 3). null = בועה רגילה של גאדג'ט אחד.</summary>
@@ -65,6 +76,13 @@ public sealed class GroupMember
     /// <summary>גודל בסיס שהגאדג'ט ביקש (RequestSize). null = ברירת המחדל מה-manifest.</summary>
     public double? Width { get; set; }
     public double? Height { get; set; }
+}
+
+/// <summary>פרופיל (סביבת עבודה): עותק של רשימת הבועות. ההגדרות של כל גאדג'ט נשמרות לפי InstanceId ולכן נשמרות גם הן.</summary>
+public sealed class WorkspaceProfile
+{
+    public string Name { get; set; } = "";
+    public List<BubbleState> Bubbles { get; set; } = [];
 }
 
 /// <summary>מזהי צורות התצוגה של בועה משולבת.</summary>
@@ -120,4 +138,13 @@ public sealed class AppSettings
 
     /// <summary>האם זו ההפעלה הראשונה (כדי לפתוח גאדג'ט דוגמה).</summary>
     public bool FirstRunDone { get; set; }
+
+    /// <summary>כש"נא לא להפריע" (Focus Assist) של Windows פעיל, בועות "תמיד עליון" יורדות זמנית לשולחן העבודה.</summary>
+    public bool FocusAssistDemote { get; set; } = true;
+
+    /// <summary>צבע ההדגשה של הבועות לפי צבע ההדגשה של Windows, במקום הצבע של ערכת הנושא.</summary>
+    public bool UseWindowsAccent { get; set; }
+
+    /// <summary>פרופילים שמורים: סידור שלם של בועות (גאדג'טים, מיקומים, בועות משולבות).</summary>
+    public List<WorkspaceProfile> Profiles { get; set; } = [];
 }

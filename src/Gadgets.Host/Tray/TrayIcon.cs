@@ -103,6 +103,19 @@ internal sealed class TrayIcon : IDisposable
             Loc.Get(_mgr.IsHiddenByUser ? "Tray_ShowAll" : "Tray_HideAll"), null, (_, _) => _mgr.ToggleAll())
         { ShortcutKeyDisplayString = HotkeyService.Current?.Get(HotkeyService.ToggleId) ?? "" });
 
+        // --- פרופילים ---
+        if (_mgr.Settings.Profiles.Count > 0)
+        {
+            var profiles = new ToolStripMenuItem(Loc.Get("Panel_Profiles"));
+            profiles.DropDown.RightToLeft = RightToLeft.Yes;
+            foreach (var p in _mgr.Settings.Profiles)
+            {
+                var n = p.Name;
+                profiles.DropDownItems.Add(new ToolStripMenuItem(n, null, (_, _) => _mgr.LoadProfile(n)));
+            }
+            _menu.Items.Add(profiles);
+        }
+
         _menu.Items.Add(new ToolStripSeparator());
 
         _menu.Items.Add(new ToolStripMenuItem(Loc.Get("Tray_ReloadPlugins"), null, (_, _) => ReloadPlugins()));

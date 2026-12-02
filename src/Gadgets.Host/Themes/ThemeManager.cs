@@ -72,9 +72,32 @@ public static class ThemeManager
 
     public static Theme Find(string? id) => All.FirstOrDefault(t => t.Id == id) ?? All[0];
 
+    /// <summary>להשתמש בצבע ההדגשה של Windows במקום הצבע של ערכת הנושא.</summary>
+    public static bool UseSystemAccent { get; set; }
+
+    private static Windows.UI.ViewManagement.UISettings? s_ui;
+
+    /// <summary>צבע ההדגשה הנוכחי של Windows, או null אם לא זמין.</summary>
+    private static Color? SystemAccent()
+    {
+        try
+        {
+            if (s_ui is null)
+            {
+                s_ui = new Windows.UI.ViewManagement.UISettings();
+                // המשתמש שינה את צבע ההדגשה ב-Windows: מחילים מחדש (האירוע מגיע מחוט רקע)
+                s_ui.ColorValuesChanged += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() => { if (UseSystemAccent) Apply(Current.Id); });
+            }
+            var c = s_ui.GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
+            return Color.FromRgb(c.R, c.G, c.B);
+        }
+        catch { return null; }
+    }
+
     public static void Apply(string? id)
     {
         var t = Find(id);
+        if (UseSystemAccent && SystemAccent() is Color accent) t = t with { Accent = accent };
         Current = t;
         var res = Application.Current.Resources;
 

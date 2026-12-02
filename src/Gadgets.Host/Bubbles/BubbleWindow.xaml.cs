@@ -179,6 +179,7 @@ public partial class BubbleWindow : Window
 
         RestorePosition();
         ApplyLayer();
+        RestoreDock();
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -193,6 +194,10 @@ public partial class BubbleWindow : Window
                     pos.hwndInsertAfter = HWND_BOTTOM;
                     Marshal.StructureToPtr(pos, lParam, false);
                 }
+                break;
+
+            case WM_MOUSEHWHEEL:
+                if (HandleHorizontalWheel(msg, wParam)) { handled = true; return new IntPtr(1); }
                 break;
 
             case WM_MOUSEACTIVATE:
@@ -242,6 +247,9 @@ public partial class BubbleWindow : Window
         SavePosition();
     }
 
+    /// <summary>אחרי מיקום ראשוני: בועה עגונה מתחילה מוסתרת בקצה המסך.</summary>
+    private void RestoreDock() => PlaceDock(shown: false, animate: false);
+
     private static bool IsOnSomeScreen(int x, int y, int w, int h)
     {
         var rect = new System.Drawing.Rectangle(x, y, w, h);
@@ -270,6 +278,7 @@ public partial class BubbleWindow : Window
     /// <summary>אם הבועה בורחת מגבולות המסך (למשל אחרי הגדלה), מזיזים אותה פנימה.</summary>
     private void KeepOnScreen()
     {
+        if (IsDocked) { PlaceDock(IsBubbleActive || _settingsOpen, animate: false); return; }
         if (!GetWindowRect(Hwnd, out var r)) return;
         var wa = System.Windows.Forms.Screen.FromHandle(Hwnd).WorkingArea;
         int x = Math.Clamp(r.Left, wa.Left, Math.Max(wa.Left, wa.Right - r.Width));
@@ -287,7 +296,7 @@ public partial class BubbleWindow : Window
         _forceBottom = false;
         _raisedAboveDesktop = false;
 
-        if (State.Layer == BubbleLayer.TopMost)
+        if (_mgr.EffectiveLayer(State) == BubbleLayer.TopMost)
         {
             DesktopLayer.SetOwner(Hwnd, IntPtr.Zero);
             Topmost = true;
@@ -326,7 +335,7 @@ public partial class BubbleWindow : Window
     /// <summary>מחזק "תמיד עליון" (אפליקציות אחרות עלולות לדחוף את עצמן מעלינו).</summary>
     internal void ReassertTopMost()
     {
-        if (State.Layer == BubbleLayer.TopMost && Hwnd != IntPtr.Zero && IsVisible)
+        if (_mgr.EffectiveLayer(State) == BubbleLayer.TopMost && Hwnd != IntPtr.Zero && IsVisible)
             DesktopLayer.SetTopMost(Hwnd, true);
     }
 
@@ -497,6 +506,7 @@ public partial class BubbleWindow : Window
             ResizeGrip.IsHitTestVisible = true;
         }
         SetRevealed(true, animate: true);
+        PlaceDock(shown: true, animate: true);
         SafeGadgetCall(g => g.OnActivated());
     }
 
@@ -524,6 +534,7 @@ public partial class BubbleWindow : Window
         Animate(ResizeGrip, OpacityProperty, 0.0, SleepDuration);
         ResizeGrip.IsHitTestVisible = false;
         SetRevealed(false, animate: true);
+        if (!_settingsOpen) PlaceDock(shown: false, animate: true);
         SafeGadgetCall(g => g.OnDeactivated());
     }
 
@@ -649,6 +660,7 @@ public partial class BubbleWindow : Window
         int x = _startRect.Left + (int)Math.Round(dx);
         int y = _startRect.Top + (int)Math.Round(dy);
         (x, y) = Snap(x, y, _startRect.Width, _startRect.Height);
+        if (IsDocked) x = _startRect.Left; // בועה עגונה זזה רק לאורך הקצה
         MoveToPx(x, y);
     }
 
@@ -728,6 +740,7 @@ public partial class BubbleWindow : Window
         LockToggle.IsChecked = State.Locked;
         PermissionsText.Text = DescribePermissions();
         BuildGadgetOptions();
+        BuildBehaviorOptions();
         DisarmRemove();
         _uiInit = false;
 

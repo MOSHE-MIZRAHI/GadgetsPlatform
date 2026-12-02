@@ -114,6 +114,9 @@
                                      Content="{loc:Loc Bubble_Layer_Desktop}" Checked="Layer_Checked" />
                     </UniformGrid>
 
+                    <!-- עגינה לקצה המסך וחוקי הקשר (נבנה בקוד) -->
+                    <StackPanel x:Name="BehaviorPanel" />
+
                     <!-- מתגים שהגאדג'ט עצמו מוסיף (IHasGadgetOptions) -->
                     <StackPanel x:Name="GadgetOptionsPanel" />
 

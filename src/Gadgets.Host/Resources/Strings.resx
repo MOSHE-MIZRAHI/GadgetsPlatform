@@ -40,7 +40,7 @@
   <data name="Panel_NavSettings" xml:space="preserve"><value>הגדרות</value></data>
   <data name="Panel_NavAbout" xml:space="preserve"><value>אודות</value></data>
   <data name="Panel_GadgetsTitle" xml:space="preserve"><value>הגאדג'טים שלך</value></data>
-  <data name="Panel_GadgetsSubtitle" xml:space="preserve"><value>הוספה, הצגה והסרה של בועות. כל גאדג'ט מופיע במקום פנוי על המסך.</value></data>
+  <data name="Panel_GadgetsSubtitle" xml:space="preserve"><value>הוספה, הצגה והסרה של בועות. כל גאדג'ט מופיע במקום פנוי על המסך. כדי להתקין תוסף, גררו את קובץ ה-zip שלו לחלון הזה.</value></data>
   <data name="Panel_Add" xml:space="preserve"><value>הוספה</value></data>
   <data name="Panel_AddAnother" xml:space="preserve"><value>עוד אחת</value></data>
   <data name="Panel_Show" xml:space="preserve"><value>הצגה</value></data>
@@ -53,6 +53,25 @@
   <data name="Panel_Behavior" xml:space="preserve"><value>התנהגות</value></data>
   <data name="Panel_TouchIdle" xml:space="preserve"><value>חזרה למנוחה אחרי מגע (שניות)</value></data>
   <data name="Panel_Advanced" xml:space="preserve"><value>מתקדם</value></data>
+  <data name="Bubble_Dock" xml:space="preserve"><value>עגינה לקצה המסך</value></data>
+  <data name="Bubble_Dock_None" xml:space="preserve"><value>ללא</value></data>
+  <data name="Bubble_Dock_Left" xml:space="preserve"><value>שמאל</value></data>
+  <data name="Bubble_Dock_Right" xml:space="preserve"><value>ימין</value></data>
+  <data name="Bubble_ShowRule" xml:space="preserve"><value>מתי להציג</value></data>
+  <data name="Bubble_Rule_Always" xml:space="preserve"><value>תמיד</value></data>
+  <data name="Bubble_Rule_Fullscreen" xml:space="preserve"><value>רק במסך מלא</value></data>
+  <data name="Bubble_Rule_Media" xml:space="preserve"><value>רק כשמתנגנת מדיה</value></data>
+  <data name="Bubble_TopOnLowBattery" xml:space="preserve"><value>תמיד עליון כשהסוללה מתחת ל-20%</value></data>
+  <data name="Panel_FocusAssistDemote" xml:space="preserve"><value>כש"נא לא להפריע" של Windows פעיל, בועות "תמיד עליון" יורדות לשולחן העבודה</value></data>
+  <data name="Panel_WindowsAccent" xml:space="preserve"><value>צבע ההדגשה של הבועות לפי צבע ההדגשה של Windows</value></data>
+  <data name="Panel_Profiles" xml:space="preserve"><value>פרופילים</value></data>
+  <data name="Panel_ProfilesHint" xml:space="preserve"><value>שמרו את סידור הבועות הנוכחי בשם (גאדג'טים, מיקומים ובועות משולבות), ועברו בין סידורים בלחיצה. אפשר לעבור גם מתפריט הסמל ליד השעון.</value></data>
+  <data name="Panel_ProfileSave" xml:space="preserve"><value>שמירת הסידור הנוכחי</value></data>
+  <data name="Panel_ProfileLoad" xml:space="preserve"><value>מעבר</value></data>
+  <data name="Panel_ProfileCount" xml:space="preserve"><value>{0} בועות</value></data>
+  <data name="Panel_Installed" xml:space="preserve"><value>התוסף הותקן: {0}</value></data>
+  <data name="Panel_InstallFailed" xml:space="preserve"><value>התקנת התוסף מהקובץ {0} נכשלה:
+{1}</value></data>
   <data name="Panel_Credit" xml:space="preserve"><value>נבנה ונכתב ע"י משה מזרחי</value></data>
   <data name="Panel_DesktopStrategy" xml:space="preserve"><value>מצב שולחן עבודה בלבד</value></data>
   <data name="Panel_Desktop_Owner" xml:space="preserve"><value>צמוד לשולחן העבודה (מומלץ)</value></data>
