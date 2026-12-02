@@ -78,6 +78,7 @@
 {1}</value></data>
   <data name="Panel_Search" xml:space="preserve"><value>חיפוש גאדג'ט לפי שם או תיאור</value></data>
   <data name="Panel_SearchEmpty" xml:space="preserve"><value>לא נמצאו גאדג'טים מתאימים</value></data>
+  <data name="Panel_DndTurnOff" xml:space="preserve"><value>כיבוי "נא לא להפריע"</value></data>
   <data name="Panel_DndBanner" xml:space="preserve"><value>"נא לא להפריע" של Windows פעיל, ולכן בועות "תמיד עליון" הורדו זמנית לשולחן העבודה. הן יחזרו למעלה כשתכבו אותו. אפשר לבטל את ההתנהגות הזו בהגדרות.</value></data>
   <data name="Panel_Credit" xml:space="preserve"><value>נבנה ונכתב ע"י משה מזרחי</value></data>
   <data name="Panel_DesktopStrategy" xml:space="preserve"><value>מצב שולחן עבודה בלבד</value></data>

@@ -29,7 +29,17 @@ public sealed class MiniTranslatorGadget : GadgetBase, IHasGadgetOptions
         var root = new DockPanel();
         var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
         var go = Ui.NoDrag(Ui.Chip("🌐 תרגום הלוח"));
-        go.Click += async (_, _) => { if (Clipboard.ContainsText()) await Translate(Clipboard.GetText(), force: true); };
+        go.Click += async (_, _) =>
+        {
+            string? text = null;
+            for (var i = 0; i < 5 && text is null; i++)
+            {
+                try { text = Clipboard.ContainsText() ? Clipboard.GetText() : ""; }
+                catch (System.Runtime.InteropServices.COMException) { await Task.Delay(60); } // הלוח תפוס רגע על ידי תוכנה אחרת
+            }
+            if (string.IsNullOrWhiteSpace(text)) { _status.Text = "אין טקסט בלוח. העתיקו טקסט ונסו שוב"; return; }
+            await Translate(text, force: true);
+        };
         DockPanel.SetDock(go, Dock.Right);
         bar.Children.Add(go);
         _status = Ui.Label("עברית ↔ English", 11, Ui.Subtle);
@@ -67,39 +77,90 @@ public sealed class MiniTranslatorGadget : GadgetBase, IHasGadgetOptions
         var target = hebrew ? "en" : "he";
         _source.Text = text;
         _status.Text = "מתרגם...";
-        var translated = await GoogleAsync(text, target) ?? await MyMemoryAsync(text, hebrew ? "he|en" : "en|he");
-        if (translated is null) { _status.Text = "התרגום לא זמין כרגע. בדקו את החיבור לאינטרנט"; return; }
+        _errors.Clear();
+        // שלוש דרכים, לפי הסדר: Google (שתי נקודות קצה) ואז MyMemory. הראשונה שמצליחה קובעת.
+        var translated = await TryAsync("Google", () => GoogleGtxAsync(text, target))
+                      ?? await TryAsync("Google 2", () => GoogleDictAsync(text, target))
+                      ?? await TryAsync("MyMemory", () => MyMemoryAsync(text, hebrew ? "he|en" : "en|he"));
+        if (translated is null)
+        {
+            _status.Text = "⚠ התרגום נכשל";
+            _result.FlowDirection = FlowDirection.RightToLeft;
+            _result.Text = "אף שירות תרגום לא ענה. בדקו את החיבור לאינטרנט, או שחומת אש חוסמת את התוכנה.\n" + string.Join("\n", _errors);
+            return;
+        }
         _result.Text = translated;
         _result.FlowDirection = target == "he" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         _status.Text = hebrew ? "עברית → English" : "English → עברית";
     }
 
-    /// <summary>Google Translate (נקודת הקצה החינמית של הדפדפן): שפת המקור מזוהה לבד.</summary>
-    private async Task<string?> GoogleAsync(string text, string target)
+    private readonly List<string> _errors = [];
+
+    private async Task<string?> TryAsync(string name, Func<Task<string?>> call)
     {
         try
         {
-            var url = $"https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={target}&dt=t&ie=UTF-8&oe=UTF-8&q={Uri.EscapeDataString(text)}";
-            using var doc = JsonDocument.Parse(await Web.Client.GetStringAsync(url));
-            // התשובה: [[["תרגום","מקור",...],...],...]: מחברים את כל המשפטים
-            var parts = doc.RootElement[0].EnumerateArray().Select(seg => seg[0].GetString()).Where(t => t != null);
-            var result = string.Concat(parts);
-            return result.Length > 0 ? result : null;
+            var r = await call();
+            if (string.IsNullOrWhiteSpace(r)) { _errors.Add($"{name}: תשובה ריקה"); return null; }
+            return r;
         }
-        catch (Exception ex) { Context.Log.Info("Google Translate: " + ex.Message); return null; }
+        catch (Exception ex)
+        {
+            _errors.Add($"{name}: {ex.Message}");
+            Context.Log.Info($"{name}: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>בקשה עם זהות של דפדפן רגיל (חלק מהשירותים דוחים זהות לא מוכרת).</summary>
+    private static async Task<JsonDocument> GetJsonAsync(string url)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        req.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36");
+        using var res = await Web.Client.SendAsync(req);
+        var body = await res.Content.ReadAsStringAsync();
+        if (!res.IsSuccessStatusCode) throw new HttpRequestException($"השרת החזיר {(int)res.StatusCode}");
+        try { return JsonDocument.Parse(body); }
+        catch (JsonException) { throw new InvalidOperationException("תשובה לא צפויה מהשרת"); }
+    }
+
+    /// <summary>Google Translate (נקודת הקצה החינמית של הדפדפן): שפת המקור מזוהה לבד.</summary>
+    private static async Task<string?> GoogleGtxAsync(string text, string target)
+    {
+        var url = $"https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={target}&dt=t&ie=UTF-8&oe=UTF-8&q={Uri.EscapeDataString(text)}";
+        using var doc = await GetJsonAsync(url);
+        // התשובה: [[["תרגום","מקור",...],...],...]: מחברים את כל המשפטים
+        var parts = doc.RootElement[0].EnumerateArray()
+            .Where(seg => seg.ValueKind == JsonValueKind.Array && seg.GetArrayLength() > 0 && seg[0].ValueKind == JsonValueKind.String)
+            .Select(seg => seg[0].GetString());
+        return string.Concat(parts);
+    }
+
+    /// <summary>נקודת קצה שנייה של Google (זו שהתוסף של Chrome משתמש בה).</summary>
+    private static async Task<string?> GoogleDictAsync(string text, string target)
+    {
+        var url = $"https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl={target}&q={Uri.EscapeDataString(text)}";
+        using var doc = await GetJsonAsync(url);
+        var root = doc.RootElement;
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("sentences", out var sentences))
+            return string.Concat(sentences.EnumerateArray().Select(x => x.TryGetProperty("trans", out var t) ? t.GetString() : ""));
+        if (root.ValueKind != JsonValueKind.Array || root.GetArrayLength() == 0) return null;
+        var first = root[0];
+        return first.ValueKind switch
+        {
+            JsonValueKind.String => first.GetString(),
+            JsonValueKind.Array when first.GetArrayLength() > 0 => first[0].GetString(),
+            _ => null,
+        };
     }
 
     /// <summary>גיבוי: MyMemory.</summary>
-    private async Task<string?> MyMemoryAsync(string text, string pair)
+    private static async Task<string?> MyMemoryAsync(string text, string pair)
     {
-        try
-        {
-            var url = $"https://api.mymemory.translated.net/get?q={Uri.EscapeDataString(text)}&langpair={pair}";
-            using var doc = JsonDocument.Parse(await Web.Client.GetStringAsync(url));
-            var t = doc.RootElement.GetProperty("responseData").GetProperty("translatedText").GetString();
-            return string.IsNullOrWhiteSpace(t) ? null : System.Net.WebUtility.HtmlDecode(t);
-        }
-        catch (Exception ex) { Context.Log.Info("MyMemory: " + ex.Message); return null; }
+        var url = $"https://api.mymemory.translated.net/get?q={Uri.EscapeDataString(text)}&langpair={pair}";
+        using var doc = await GetJsonAsync(url);
+        var t = doc.RootElement.GetProperty("responseData").GetProperty("translatedText").GetString();
+        return string.IsNullOrWhiteSpace(t) ? null : System.Net.WebUtility.HtmlDecode(t);
     }
 
     public override void Dispose()

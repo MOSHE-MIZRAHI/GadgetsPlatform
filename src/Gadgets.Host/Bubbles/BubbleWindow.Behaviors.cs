@@ -109,12 +109,14 @@ public partial class BubbleWindow
     private void AddChoiceRow(string titleKey, string group, (string? value, string key)[] options, string? current, Action<string?> onChange)
     {
         BehaviorPanel.Children.Add(new TextBlock { Text = Loc.Get(titleKey), FontSize = 12, Margin = new Thickness(0, 0, 0, 4) });
-        var grid = new UniformGrid { Columns = options.Length, Margin = new Thickness(0, 0, 0, 10) };
+        // תוויות ארוכות ("רק כשמתנגנת מדיה") לא נכנסות בשלוש עמודות צרות, אז הן מוצגות אחת מתחת לשנייה ברוחב מלא
+        var longLabels = options.Any(o => Loc.Get(o.key).Length > 6);
+        var grid = new UniformGrid { Columns = longLabels ? 1 : options.Length, Margin = new Thickness(0, 0, 0, 10) };
         foreach (var (value, key) in options)
         {
             var rb = new RadioButton
             {
-                Content = new TextBlock { Text = Loc.Get(key), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center },
+                Content = new TextBlock { Text = Loc.Get(key), TextWrapping = TextWrapping.NoWrap, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center },
                 GroupName = group + State.InstanceId,
                 IsChecked = value == current,
                 Margin = new Thickness(0, 0, 0, 4),

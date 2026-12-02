@@ -49,7 +49,7 @@ public sealed class QuickCaptureGadget : GadgetBase
     private static Button Tile(string icon, string text, Action onClick)
     {
         var b = Ui.Tile("", text, out _);
-        ((StackPanel)b.Content).Children[0] = new TextBlock { Text = icon, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center };
+        { var sp = (StackPanel)b.Content; sp.Children.RemoveAt(0); sp.Children.Insert(0, new TextBlock { Text = icon, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center }); }
         b.Width = 62;
         b.Click += (_, _) => onClick();
         return Ui.NoDrag(b);

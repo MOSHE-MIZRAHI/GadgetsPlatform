@@ -311,6 +311,15 @@ internal sealed class ControlPanelWindow : Window
         close.Click += (_, _) => { _dndDismissed = true; UpdateDndBanner(); };
         DockPanel.SetDock(close, Dock.Right);
         row.Children.Add(close);
+        // Windows לא מאפשר לתוכנה לכבות את "נא לא להפריע" בעצמה, אז הכפתור פותח ישר את המתג בהגדרות של Windows
+        var off = new Button { Content = Loc.Get("Panel_DndTurnOff"), Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(8, 0, 4, 0), Cursor = System.Windows.Input.Cursors.Hand, VerticalAlignment = VerticalAlignment.Center };
+        off.Click += (_, _) =>
+        {
+            var uri = Environment.OSVersion.Version.Build >= 22000 ? "ms-settings:notifications" : "ms-settings:quiethours";
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true }); } catch { }
+        };
+        DockPanel.SetDock(off, Dock.Right);
+        row.Children.Add(off);
         row.Children.Add(new TextBlock { Text = "🌙  " + Loc.Get("Panel_DndBanner"), FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
         return new Border
         {

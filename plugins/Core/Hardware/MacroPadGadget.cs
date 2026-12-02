@@ -70,7 +70,7 @@ public sealed class MacroPadGadget : GadgetBase
                 var empty = string.IsNullOrWhiteSpace(m.Value);
                 var icon = m.Kind switch { "paste" => "📋", "web" => "🌐", _ => "▶" };
                 var b = Ui.Tile("", empty ? "ריק" : m.Label.Length > 0 ? m.Label : m.Value, out _);
-                ((StackPanel)b.Content).Children[0] = new TextBlock { Text = empty ? "＋" : icon, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center };
+                { var sp = (StackPanel)b.Content; sp.Children.RemoveAt(0); sp.Children.Insert(0, new TextBlock { Text = empty ? "＋" : icon, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center }); }
                 b.Opacity = empty ? 0.5 : 1;
                 b.ToolTip = empty ? "לחצו על ✎ כדי להגדיר" : m.Value;
                 var macro = m;
