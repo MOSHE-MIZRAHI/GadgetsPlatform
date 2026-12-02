@@ -22,7 +22,7 @@ public sealed class WeatherPeekGadget : GadgetBase
 
     public override FrameworkElement CreateView()
     {
-        var root = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        var root = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4) };
         var now = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
         _icon = new TextBlock { FontSize = 30, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
         now.Children.Add(_icon);
@@ -41,6 +41,7 @@ public sealed class WeatherPeekGadget : GadgetBase
         _details.Margin = new Thickness(0, 4, 0, 4);
         more.Children.Add(_details);
         _city = Ui.NoDrag(Ui.Input(Context.Settings.Get("city", "ירושלים")));
+        _city.Width = 200;
         _city.ToolTip = "עיר (Enter לעדכון)";
         _city.KeyDown += async (_, e) => { if (e.Key == Key.Enter) { Context.Settings.Set("city", _city.Text.Trim()); Context.Settings.Remove("lat"); await RefreshAsync(); } };
         more.Children.Add(_city);
@@ -50,7 +51,8 @@ public sealed class WeatherPeekGadget : GadgetBase
         _timer.Tick += async (_, _) => await RefreshAsync();
         _timer.Start();
         _ = RefreshAsync();
-        return root;
+        // כשהתחזית נפתחת בריחוף, התוכן מוקטן כדי להיכנס לבועה במקום להיחתך למעלה ולמטה
+        return new Viewbox { Child = root, Stretch = System.Windows.Media.Stretch.Uniform, StretchDirection = StretchDirection.DownOnly };
     }
 
     private async Task RefreshAsync()

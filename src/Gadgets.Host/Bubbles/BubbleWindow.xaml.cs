@@ -28,8 +28,8 @@ namespace Gadgets.Host.Bubbles;
 public partial class BubbleWindow : Window
 {
     // ---------- קבועים ----------
-    private const double SettingsMinWidth = 236;
-    private const double SettingsMinHeight = 380;
+    private const double SettingsMinWidth = 264;
+    private const double SettingsMinHeight = 440;
     private const int DragThresholdPx = 5;
     internal const double MinScale = 0.6, MaxScale = 2.5;
     private static readonly TimeSpan WakeDuration = TimeSpan.FromMilliseconds(180);
@@ -141,6 +141,26 @@ public partial class BubbleWindow : Window
         MouseLeftButtonUp += (_, e) => { if (_pressing && _touch is null) { EndPress(save: true); ReleaseMouseCapture(); e.Handled = true; } };
         LostMouseCapture += (_, _) => { if (_pressing && _touch is null) EndPress(save: true); };
         MouseRightButtonUp += OnRightClick;
+
+        // גרירה גם מכפתורים: לחיצה רגילה נשארת לחיצה, אבל תזוזה של יותר מכמה פיקסלים מזיזה את הבועה
+        PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            _pendingPress = e.StylusDevice == null && !_pressing && !State.Locked && IsDraggableButton(e.OriginalSource)
+                ? PointToScreen(e.GetPosition(this)) : null;
+        };
+        PreviewMouseMove += (_, e) =>
+        {
+            if (_pendingPress is not Point start) return;
+            if (e.LeftButton != MouseButtonState.Pressed) { _pendingPress = null; return; }
+            var p = PointToScreen(e.GetPosition(this));
+            if (Math.Abs(p.X - start.X) < DragThresholdPx && Math.Abs(p.Y - start.Y) < DragThresholdPx) return;
+            _pendingPress = null;
+            BeginPress(start);
+            CaptureMouse(); // הכפתור מאבד את הלכידה ולכן לא נלחץ
+            ContinuePress(p);
+            e.Handled = true;
+        };
+        PreviewMouseLeftButtonUp += (_, _) => _pendingPress = null;
 
         PreviewTouchDown += (_, _) => { _touchIdleTimer.Stop(); Wake(); };
         PreviewTouchUp += (_, _) =>
@@ -499,6 +519,7 @@ public partial class BubbleWindow : Window
         Animate(this, OpacityProperty, 1.0, WakeDuration);
         Animate(GlowLayer, OpacityProperty, 1.0, WakeDuration);
         Animate(GearButton, OpacityProperty, 1.0, WakeDuration);
+        if (!State.Locked) Animate(DragPill, OpacityProperty, 0.7, WakeDuration);
         GearButton.IsHitTestVisible = true;
         if (!State.Locked)
         {
@@ -530,6 +551,7 @@ public partial class BubbleWindow : Window
         Animate(this, OpacityProperty, Math.Clamp(State.IdleOpacity, 0.2, 1.0), SleepDuration);
         Animate(GlowLayer, OpacityProperty, 0.0, SleepDuration);
         Animate(GearButton, OpacityProperty, 0.0, SleepDuration);
+        Animate(DragPill, OpacityProperty, 0.0, SleepDuration);
         GearButton.IsHitTestVisible = false;
         Animate(ResizeGrip, OpacityProperty, 0.0, SleepDuration);
         ResizeGrip.IsHitTestVisible = false;
@@ -583,6 +605,22 @@ public partial class BubbleWindow : Window
             : LogicalTreeHelper.GetParent(d);
 
     /// <summary>האם הלחיצה נפלה על פקד אינטראקטיבי (ואז לא גוררים).</summary>
+    private Point? _pendingPress;
+
+    /// <summary>האם הלחיצה על כפתור רגיל (ולא על שדה טקסט, מחוון או אזור גלילה), שממנו מותר להתחיל גרירה אחרי סף תזוזה.</summary>
+    private bool IsDraggableButton(object? source)
+    {
+        if (_settingsOpen) return false;
+        for (var d = source as DependencyObject; d != null && d != this; d = GetParent(d))
+        {
+            if (d is TextBoxBase or PasswordBox or Slider or ScrollBar or Thumb or ComboBox) return false;
+            if (d is ScrollViewer { PanningMode: not PanningMode.None } sv && sv.ScrollableHeight > 0) return false;
+            if (d.GetType().Name.StartsWith("WebView2", StringComparison.Ordinal)) return false;
+            if (d is ButtonBase) return true;
+        }
+        return false;
+    }
+
     private bool IsInteractive(object? source)
     {
         for (var d = source as DependencyObject; d != null && d != this; d = GetParent(d))
@@ -741,6 +779,7 @@ public partial class BubbleWindow : Window
         PermissionsText.Text = DescribePermissions();
         BuildGadgetOptions();
         BuildBehaviorOptions();
+        GadgetOptionsSection.Visibility = GadgetOptionsPanel.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         DisarmRemove();
         _uiInit = false;
 
@@ -759,6 +798,7 @@ public partial class BubbleWindow : Window
 
         GearButton.Visibility = Visibility.Collapsed;
         ResizeGrip.Visibility = Visibility.Collapsed;
+        DragHandle.Visibility = Visibility.Collapsed;
         GadgetHost.Visibility = Visibility.Hidden; // שהתוכן לא ייראה מבעד ללוח
         SettingsPanel.Visibility = Visibility.Visible;
         // מקבלים פוקוס כדי ש-Esc יגיע לחלון הזה
@@ -774,6 +814,7 @@ public partial class BubbleWindow : Window
         GadgetHost.Visibility = Visibility.Visible;
         GearButton.Visibility = Visibility.Visible;
         ResizeGrip.Visibility = Visibility.Visible;
+        DragHandle.Visibility = Visibility.Visible;
         ApplySize();
         if (_beforeSettings is RECT r && !_movedWhileSettingsOpen)
             Dispatcher.BeginInvoke(() => { MoveToPx(r.Left, r.Top); KeepOnScreen(); }, DispatcherPriority.Background);

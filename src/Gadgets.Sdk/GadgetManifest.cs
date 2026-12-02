@@ -46,6 +46,9 @@ public sealed class GadgetManifest
     /// <summary>האם מותר לפתוח כמה בועות מאותו גאדג'ט.</summary>
     [JsonPropertyName("allowMultiple")] public bool AllowMultiple { get; set; }
 
+    /// <summary>שקיפות במנוחה לבועה חדשה (0.2 עד 1). null = ברירת המחדל של המארח (0.6).</summary>
+    [JsonPropertyName("defaultOpacity")] public double? DefaultOpacity { get; set; }
+
     /// <summary>ההרשאות שהתוסף מבקש. ראו <see cref="GadgetPermissions"/>.</summary>
     [JsonPropertyName("permissions")] public List<string> Permissions { get; set; } = [];
 

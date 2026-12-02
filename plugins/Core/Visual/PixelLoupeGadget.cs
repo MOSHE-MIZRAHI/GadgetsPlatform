@@ -21,6 +21,7 @@ public sealed class PixelLoupeGadget : GadgetBase
     private bool _followCursor;
     private readonly List<Button> _zoomChips = [];
     private Button _mode = null!;
+    private FrameworkElement? _rootEl;
 
     public override FrameworkElement CreateView()
     {
@@ -56,6 +57,9 @@ public sealed class PixelLoupeGadget : GadgetBase
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
         UpdateChips();
+        // הבועה לא תופיע בצילום של עצמה (אחרת במצב "מתחת" היא מצלמת את עצמה בלולאה)
+        root.Loaded += (_, _) => ScreenTools.ExcludeFromCapture(root, true);
+        _rootEl = root;
         return root;
     }
 
@@ -81,6 +85,7 @@ public sealed class PixelLoupeGadget : GadgetBase
     public override void Dispose()
     {
         _timer?.Stop();
+        if (_rootEl != null) ScreenTools.ExcludeFromCapture(_rootEl, false);
         base.Dispose();
     }
 }

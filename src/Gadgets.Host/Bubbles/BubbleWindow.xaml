@@ -49,6 +49,13 @@
                 IsHitTestVisible="False"
                 Click="GearButton_Click" />
 
+        <!-- ידית גרירה ברורה בראש הבועה: גרירה ממנה מזיזה את הבועה תמיד, גם כשהתוכן מלא בכפתורים -->
+        <Border x:Name="DragHandle" Width="72" Height="12" HorizontalAlignment="Center" VerticalAlignment="Top"
+                Background="Transparent" Cursor="SizeAll" ToolTip="{loc:Loc Bubble_DragHint}">
+            <Border x:Name="DragPill" Width="34" Height="4" CornerRadius="2" VerticalAlignment="Center"
+                    Background="{DynamicResource SubtleTextBrush}" Opacity="0" IsHitTestVisible="False" />
+        </Border>
+
         <!-- ידית שינוי גודל בפינה הימנית-התחתונה (ב-RTL, "Left" הוא ימין במסך). מופיעה בהתעוררות -->
         <Thumb x:Name="ResizeGrip"
                Width="18" Height="18" Margin="5"
@@ -69,69 +76,88 @@
             </Thumb.Template>
         </Thumb>
 
-        <!-- לוח ההגדרות של הבועה: נפתח בתוך הבועה עצמה -->
+        <!-- לוח ההגדרות של הבועה: נפתח בתוך הבועה עצמה. כותרת קבועה למעלה, ומתחתיה כרטיסים לפי נושא -->
         <Border x:Name="SettingsPanel"
                 Visibility="Collapsed"
                 CornerRadius="{StaticResource BubbleRadius}"
                 Background="{DynamicResource PanelFill}"
-                Padding="14,12">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
-                <StackPanel>
-                    <Grid Margin="0,0,0,8">
-                        <!-- ב-RTL "Left" הוא הצד הימני במסך: כפתור הסגירה בימין, והכותרת לידו -->
-                        <TextBlock x:Name="SettingsTitle" FontSize="13" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="30,0,0,0" />
-                        <Button Style="{StaticResource BubbleIconButton}" Content="✕"
-                                ToolTip="{loc:Loc Bubble_Close}"
-                                HorizontalAlignment="Left" Click="CloseSettings_Click" />
-                    </Grid>
+                BorderBrush="{DynamicResource GlassBorderIdle}" BorderThickness="1">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="14,12,12,8">
+                    <!-- ב-RTL "Left" הוא הצד הימני במסך: כפתור הסגירה בימין, והכותרת לידו -->
+                    <TextBlock x:Name="SettingsTitle" FontSize="14" FontWeight="SemiBold"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="32,0,0,0" />
+                    <Button Style="{StaticResource BubbleIconButton}" Content="✕"
+                            ToolTip="{loc:Loc Bubble_Close}"
+                            HorizontalAlignment="Left" Click="CloseSettings_Click" />
+                </Grid>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly"
+                              Padding="12,0,12,12">
+                    <StackPanel>
+                        <!-- מראה -->
+                        <TextBlock Style="{StaticResource SettingsSection}" Text="{loc:Loc Bubble_Section_Look}" />
+                        <Grid Margin="0,0,0,4">
+                            <Border CornerRadius="12" Background="{DynamicResource ControlFill}" Opacity="0.55" />
+                            <StackPanel Margin="10,9,10,4">
+                                <DockPanel>
+                                    <TextBlock x:Name="OpacityValue" DockPanel.Dock="Right" FontSize="11.5" FlowDirection="LeftToRight"
+                                               Foreground="{DynamicResource SubtleTextBrush}" />
+                                    <TextBlock Text="{loc:Loc Bubble_IdleOpacity}" FontSize="12" />
+                                </DockPanel>
+                                <Slider x:Name="OpacitySlider" Style="{StaticResource BubbleSlider}"
+                                        Minimum="20" Maximum="100" SmallChange="5" LargeChange="10"
+                                        Margin="0,2,0,8" ValueChanged="OpacitySlider_ValueChanged" />
+                                <DockPanel>
+                                    <TextBlock x:Name="SizeValue" DockPanel.Dock="Right" FontSize="11.5" FlowDirection="LeftToRight"
+                                               Foreground="{DynamicResource SubtleTextBrush}" />
+                                    <TextBlock Text="{loc:Loc Bubble_Size}" FontSize="12" />
+                                </DockPanel>
+                                <Slider x:Name="SizeSlider" Style="{StaticResource BubbleSlider}"
+                                        Minimum="60" Maximum="250" SmallChange="5" LargeChange="10"
+                                        Margin="0,2,0,6" ValueChanged="SizeSlider_ValueChanged" />
+                            </StackPanel>
+                        </Grid>
 
-                    <DockPanel Margin="0,2,0,0">
-                        <TextBlock x:Name="OpacityValue" DockPanel.Dock="Right" FontSize="11.5"
-                                   FlowDirection="LeftToRight"
-                                   Foreground="{DynamicResource SubtleTextBrush}" />
-                        <TextBlock Text="{loc:Loc Bubble_IdleOpacity}" FontSize="12" />
-                    </DockPanel>
-                    <Slider x:Name="OpacitySlider" Style="{StaticResource BubbleSlider}"
-                            Minimum="20" Maximum="100" SmallChange="5" LargeChange="10"
-                            Margin="0,2,0,8" ValueChanged="OpacitySlider_ValueChanged" />
+                        <!-- מיקום והתנהגות -->
+                        <TextBlock Style="{StaticResource SettingsSection}" Text="{loc:Loc Bubble_Section_Place}" />
+                        <Grid Margin="0,0,0,4">
+                            <Border CornerRadius="12" Background="{DynamicResource ControlFill}" Opacity="0.55" />
+                            <StackPanel Margin="10,9,10,4">
+                                <TextBlock Text="{loc:Loc Bubble_Layer}" FontSize="12" Margin="0,0,0,4" />
+                                <UniformGrid Columns="2" Margin="0,0,0,10">
+                                    <RadioButton x:Name="LayerTopMost" Style="{StaticResource BubblePill}" GroupName="Layer"
+                                                 Content="{loc:Loc Bubble_Layer_TopMost}" Checked="Layer_Checked" />
+                                    <RadioButton x:Name="LayerDesktop" Style="{StaticResource BubblePill}" GroupName="Layer"
+                                                 Content="{loc:Loc Bubble_Layer_Desktop}" Checked="Layer_Checked" />
+                                </UniformGrid>
+                                <!-- עגינה לקצה המסך וחוקי הקשר (נבנה בקוד) -->
+                                <StackPanel x:Name="BehaviorPanel" />
+                                <CheckBox x:Name="LockToggle" Style="{StaticResource BubbleToggle}"
+                                          Content="{loc:Loc Bubble_Lock}" Margin="0,0,0,8"
+                                          Checked="LockToggle_Changed" Unchecked="LockToggle_Changed" />
+                            </StackPanel>
+                        </Grid>
 
-                    <DockPanel>
-                        <TextBlock x:Name="SizeValue" DockPanel.Dock="Right" FontSize="11.5"
-                                   FlowDirection="LeftToRight"
-                                   Foreground="{DynamicResource SubtleTextBrush}" />
-                        <TextBlock Text="{loc:Loc Bubble_Size}" FontSize="12" />
-                    </DockPanel>
-                    <Slider x:Name="SizeSlider" Style="{StaticResource BubbleSlider}"
-                            Minimum="60" Maximum="250" SmallChange="5" LargeChange="10"
-                            Margin="0,2,0,8" ValueChanged="SizeSlider_ValueChanged" />
+                        <!-- הגדרות של הגאדג'ט עצמו (IHasGadgetOptions / manifest). מוסתר כשאין -->
+                        <StackPanel x:Name="GadgetOptionsSection">
+                            <TextBlock Style="{StaticResource SettingsSection}" Text="{loc:Loc Bubble_Section_Gadget}" />
+                            <Grid Margin="0,0,0,4">
+                            <Border CornerRadius="12" Background="{DynamicResource ControlFill}" Opacity="0.55" />
+                            <StackPanel Margin="10,9,10,4">
+                                    <StackPanel x:Name="GadgetOptionsPanel" />
+                            </StackPanel>
+                        </Grid>
+                        </StackPanel>
 
-                    <TextBlock Text="{loc:Loc Bubble_Layer}" FontSize="12" Margin="0,0,0,4" />
-                    <UniformGrid Columns="2" Margin="0,0,0,10">
-                        <RadioButton x:Name="LayerTopMost" Style="{StaticResource BubblePill}" GroupName="Layer"
-                                     Content="{loc:Loc Bubble_Layer_TopMost}" Checked="Layer_Checked" />
-                        <RadioButton x:Name="LayerDesktop" Style="{StaticResource BubblePill}" GroupName="Layer"
-                                     Content="{loc:Loc Bubble_Layer_Desktop}" Checked="Layer_Checked" />
-                    </UniformGrid>
+                        <TextBlock x:Name="PermissionsText" FontSize="10.5" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource SubtleTextBrush}" Margin="4,8,4,10" />
 
-                    <!-- עגינה לקצה המסך וחוקי הקשר (נבנה בקוד) -->
-                    <StackPanel x:Name="BehaviorPanel" />
-
-                    <!-- מתגים שהגאדג'ט עצמו מוסיף (IHasGadgetOptions) -->
-                    <StackPanel x:Name="GadgetOptionsPanel" />
-
-                    <CheckBox x:Name="LockToggle" Style="{StaticResource BubbleToggle}"
-                              Content="{loc:Loc Bubble_Lock}" Margin="0,0,0,10"
-                              Checked="LockToggle_Changed" Unchecked="LockToggle_Changed" />
-
-                    <TextBlock x:Name="PermissionsText" FontSize="10.5" TextWrapping="Wrap"
-                               Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,0,8" />
-
-                    <Button x:Name="RemoveButton" Style="{StaticResource BubbleButton}"
-                            Content="{loc:Loc Bubble_Remove}" Foreground="{DynamicResource DangerBrush}"
-                            Click="RemoveButton_Click" />
-                </StackPanel>
-            </ScrollViewer>
+                        <Button x:Name="RemoveButton" Style="{StaticResource BubbleButton}" HorizontalAlignment="Stretch"
+                                Content="{loc:Loc Bubble_Remove}" Foreground="{DynamicResource DangerBrush}"
+                                Click="RemoveButton_Click" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
         </Border>
 
         <!-- לוח שגיאה: מוצג כשהגאדג'ט קרס או לא נטען, בלי להשפיע על בועות אחרות -->

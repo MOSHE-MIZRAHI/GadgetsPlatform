@@ -10,10 +10,14 @@ namespace Gadgets.Plugins.Core.Text;
 /// <summary>
 /// טבעות בריאות: טבעת מים שמתרוקנת במשך שעה (לחיצה = שתיתי כוס, הטבעת מתמלאת והמונה היומי עולה),
 /// וטבעת יציבה שמתרוקנת בכל 30 דקות (לחיצה = התיישרתי / קמתי). כשטבעת מתרוקנת היא נצבעת ונשמע צליל עדין.
+/// בריחוף נפתחת בחירת מרווח לכל תזכורת: 15, 30, 45, 60, 90 דקות, או מספר דקות חופשי.
 /// </summary>
 public sealed class WellnessRingGadget : GadgetBase
 {
-    private static readonly TimeSpan WaterEvery = TimeSpan.FromMinutes(60), PostureEvery = TimeSpan.FromMinutes(30);
+    private static readonly int[] Presets = [15, 30, 45, 60, 90];
+    private TimeSpan WaterEvery => TimeSpan.FromMinutes(Context.Settings.Get("waterMin", 60));
+    private TimeSpan PostureEvery => TimeSpan.FromMinutes(Context.Settings.Get("postureMin", 30));
+    private StackPanel _intervals = null!;
     private Ring _water = null!, _posture = null!;
     private TextBlock _status = null!;
     private DispatcherTimer _timer = null!;
@@ -42,6 +46,9 @@ public sealed class WellnessRingGadget : GadgetBase
         _status = Ui.Label("", 11, Ui.Subtle);
         _status.HorizontalAlignment = HorizontalAlignment.Center;
         root.Children.Add(_status);
+        _intervals = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+        BuildIntervals();
+        root.Children.Add(Ui.Reveal(_intervals));
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
@@ -65,6 +72,52 @@ public sealed class WellnessRingGadget : GadgetBase
         _status.Text = $"היום: {_cups} כוסות מים";
         if (wLeft <= 0 && !_waterAlerted) { _waterAlerted = true; Alert(); }
         if (pLeft <= 0 && !_postureAlerted) { _postureAlerted = true; Alert(); }
+    }
+
+    /// <summary>שתי שורות בחירה: מרווח למים ומרווח ליציבה, עם שדה לדקות חופשיות (Enter לשמירה).</summary>
+    private void BuildIntervals()
+    {
+        _intervals.Children.Clear();
+        _intervals.Children.Add(IntervalRow("💧", "waterMin", 60));
+        _intervals.Children.Add(IntervalRow("🧍", "postureMin", 30));
+    }
+
+    private FrameworkElement IntervalRow(string icon, string key, int fallback)
+    {
+        var current = Context.Settings.Get(key, fallback);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 3) };
+        row.Children.Add(new TextBlock { Text = icon, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) });
+        foreach (var min in Presets)
+        {
+            var chip = Ui.NoDrag(Ui.Chip($"{min}"));
+            chip.ToolTip = $"תזכורת כל {min} דקות";
+            chip.Opacity = current == min ? 1 : 0.45;
+            chip.Padding = new Thickness(6, 2, 6, 2);
+            chip.Margin = new Thickness(1, 0, 1, 0);
+            var m = min;
+            chip.Click += (_, _) => SetInterval(key, m);
+            row.Children.Add(chip);
+        }
+        var custom = Ui.NoDrag(Ui.Input(Presets.Contains(current) ? "" : current.ToString(), ltr: true));
+        custom.Width = 38;
+        custom.Margin = new Thickness(3, 0, 0, 0);
+        custom.ToolTip = "דקות לבחירתכם (1 עד 600), Enter לשמירה";
+        custom.KeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            if (int.TryParse(custom.Text.Trim(), out var v) && v is >= 1 and <= 600) SetInterval(key, v);
+            else custom.Text = "";
+        };
+        row.Children.Add(custom);
+        return row;
+    }
+
+    private void SetInterval(string key, int minutes)
+    {
+        Context.Settings.Set(key, minutes);
+        if (key == "waterMin") _waterAlerted = false; else _postureAlerted = false;
+        BuildIntervals();
+        Tick();
     }
 
     private void Alert()

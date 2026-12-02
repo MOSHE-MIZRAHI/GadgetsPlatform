@@ -1,7 +1,7 @@
 {
   "id": "screen-ruler",
   "name": "סרגל מסך",
-  "description": "מדידת מרחקים בפיקסלים על המסך",
+  "description": "מדידת מרחקים בפיקסלים על המסך: קו, מלבן או מקצה הבועה",
   "version": "1.0.0",
   "author": "Gadgets Platform",
   "icon": "📏",
@@ -10,10 +10,10 @@
   "entry": "Gadgets.Plugins.Core.dll",
   "className": "Gadgets.Plugins.Core.VisualTools.ScreenRulerGadget",
   "sdkVersion": "1.0",
-  "defaultWidth": 230,
-  "defaultHeight": 150,
+  "defaultWidth": 250,
+  "defaultHeight": 170,
   "minWidth": 200,
-  "minHeight": 130,
+  "minHeight": 150,
   "allowMultiple": false,
   "permissions": [
     "clipboard"

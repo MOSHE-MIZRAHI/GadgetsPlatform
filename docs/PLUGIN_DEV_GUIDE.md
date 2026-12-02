@@ -65,6 +65,7 @@
 | `defaultWidth/Height` | לא | גודל בסיס ביחידות WPF (לפני שינוי גודל של המשתמש). |
 | `minWidth/Height`, `maxWidth/Height` | לא | גבולות ל-`RequestSize`. |
 | `allowMultiple` | לא | האם אפשר לפתוח כמה בועות מאותו גאדג'ט (לכל אחת הגדרות משלה). |
+| `defaultOpacity` | לא | שקיפות במנוחה לבועה חדשה, בין 0.2 ל-1 (ברירת מחדל 0.6). |
 | `permissions` | לא | ראו סעיף 5. |
 | `options` | לא | מתגים שיופיעו בלוח ההגדרות של הבועה. ב-DLL אפשר גם דרך `IHasGadgetOptions`. |
 

@@ -13,7 +13,7 @@ using Gadgets.Sdk;
 namespace Gadgets.Plugins.Core.VisualTools;
 
 /// <summary>
-/// צילום מהיר: אזור ללוח (כלי החיתוך של Windows), החלון הפעיל ללוח, והקלטת אזור ל-GIF
+/// צילום מהיר: אזור ללוח (סימון בגרירה), החלון הפעיל ללוח, והקלטת אזור ל-GIF
 /// (עד 6 שניות, 10 תמונות בשנייה) שנשמר בתיקיית התמונות ומועתק ללוח כקובץ.
 /// </summary>
 public sealed class QuickCaptureGadget : GadgetBase
@@ -55,20 +55,52 @@ public sealed class QuickCaptureGadget : GadgetBase
         return Ui.NoDrag(b);
     }
 
-    private void RegionSnip()
+    /// <summary>מריץ פעולה ומציג שגיאה בבועה במקום לקרוס.</summary>
+    private async Task Safe(Func<Task> action)
     {
-        try { Process.Start(new ProcessStartInfo("ms-screenclip:") { UseShellExecute = true }); _status.Text = "בחרו אזור. התמונה תועתק ללוח"; }
-        catch (Exception ex) { _status.Text = "כלי החיתוך לא זמין: " + ex.Message; }
+        try { await action(); }
+        catch (Exception ex)
+        {
+            _recording = false;
+            _status.Text = "שגיאה: " + ex.Message;
+            Context.Log.Info("צילום מהיר: " + ex);
+        }
     }
 
-    private void WindowSnip()
+    /// <summary>הלוח עלול להיות תפוס לרגע על ידי תוכנה אחרת: מנסים כמה פעמים.</summary>
+    private static async Task ClipboardRetry(Action set)
+    {
+        for (var i = 0; ; i++)
+        {
+            try { set(); return; }
+            catch (System.Runtime.InteropServices.COMException) when (i < 8) { await Task.Delay(60); }
+        }
+    }
+
+    /// <summary>אזור: סימון בגרירה על המסך, והתמונה מועתקת ללוח.</summary>
+    private void RegionSnip()
+    {
+        var pick = new RegionPicker();
+        pick.Picked += r => _ = Safe(async () =>
+        {
+            await Task.Delay(180); // שהחלון השקוף של הסימון ייעלם מהמסך לפני הצילום
+            var img = ScreenTools.Capture(r.X, r.Y, r.Width, r.Height);
+            await ClipboardRetry(() => Clipboard.SetImage(img));
+            _status.Text = $"האזור הועתק ללוח ({r.Width}×{r.Height})";
+        });
+        pick.Show();
+        _status.Text = "סמנו אזור בגרירה (Esc לביטול)";
+    }
+
+    private void WindowSnip() => _ = Safe(async () =>
     {
         if (_lastForeign == IntPtr.Zero) { _status.Text = "לחצו קודם על החלון שרוצים לצלם"; return; }
         var r = ScreenTools.WindowBounds(_lastForeign);
         if (r.Width < 2 || r.Height < 2) { _status.Text = "החלון ממוזער"; return; }
-        Clipboard.SetImage(ScreenTools.Capture(r.Left, r.Top, r.Width, r.Height));
+        var img = ScreenTools.Capture(r.Left, r.Top, r.Width, r.Height);
+        await ClipboardRetry(() => Clipboard.SetImage(img));
         _status.Text = $"החלון הועתק ללוח ({r.Width}×{r.Height})";
-    }
+    });
 
     // ---------- GIF ----------
 
@@ -76,7 +108,7 @@ public sealed class QuickCaptureGadget : GadgetBase
     {
         if (_recording) { _recording = false; return; }
         var pick = new RegionPicker();
-        pick.Picked += r => _ = RecordAsync(r);
+        pick.Picked += r => _ = Safe(() => RecordAsync(r));
         pick.Show();
         _status.Text = "סמנו אזור בגרירה (Esc לביטול)";
     }
@@ -84,6 +116,7 @@ public sealed class QuickCaptureGadget : GadgetBase
     private async Task RecordAsync(Int32Rect r)
     {
         _recording = true;
+        await Task.Delay(180); // שהחלון השקוף של הסימון ייעלם לפני התמונה הראשונה
         var frames = new List<BitmapSource>();
         var until = DateTime.Now.AddSeconds(6);
         // אזור גדול מוקטן לרוחב 640 כדי שהקובץ לא יהיה כבד
@@ -92,18 +125,32 @@ public sealed class QuickCaptureGadget : GadgetBase
         {
             _status.Text = $"מקליט... {(until - DateTime.Now).TotalSeconds:0} (לחיצה על GIF עוצרת)";
             BitmapSource f = ScreenTools.Capture(r.X, r.Y, r.Width, r.Height);
-            if (scale < 1) { f = new TransformedBitmap(f, new ScaleTransform(scale, scale)); f.Freeze(); }
-            frames.Add(f);
+            if (scale < 1) f = new TransformedBitmap(f, new ScaleTransform(scale, scale));
+            frames.Add(Detach(f));
             await Task.Delay(100);
         }
         _recording = false;
         _status.Text = "שומר...";
         var dir = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
         var path = System.IO.Path.Combine(dir, $"הקלטה {DateTime.Now:yyyy-MM-dd HH-mm-ss}.gif");
+        Directory.CreateDirectory(dir);
         await Task.Run(() => GifWriter.Write(path, frames, 10));
-        Clipboard.SetFileDropList([path]);
+        var list = new System.Collections.Specialized.StringCollection { path };
+        await ClipboardRetry(() => Clipboard.SetFileDropList(list));
         _status.Text = "נשמר בתמונות והועתק ללוח";
         Context.Log.Info("GIF: " + path);
+    }
+
+    /// <summary>עותק עצמאי של הפיקסלים (BGRA), שאפשר לקודד בחוט רקע בלי תלות בחלון או ב-GDI.</summary>
+    private static BitmapSource Detach(BitmapSource src)
+    {
+        var conv = new FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0);
+        var stride = conv.PixelWidth * 4;
+        var pixels = new byte[stride * conv.PixelHeight];
+        conv.CopyPixels(pixels, stride, 0);
+        var copy = BitmapSource.Create(conv.PixelWidth, conv.PixelHeight, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
+        copy.Freeze();
+        return copy;
     }
 
     public override void Dispose()

@@ -53,6 +53,10 @@
   <data name="Panel_Behavior" xml:space="preserve"><value>התנהגות</value></data>
   <data name="Panel_TouchIdle" xml:space="preserve"><value>חזרה למנוחה אחרי מגע (שניות)</value></data>
   <data name="Panel_Advanced" xml:space="preserve"><value>מתקדם</value></data>
+  <data name="Bubble_Section_Look" xml:space="preserve"><value>מראה</value></data>
+  <data name="Bubble_Section_Place" xml:space="preserve"><value>מיקום והתנהגות</value></data>
+  <data name="Bubble_Section_Gadget" xml:space="preserve"><value>הגדרות הגאדג'ט</value></data>
+  <data name="Bubble_DragHint" xml:space="preserve"><value>גררו מכאן כדי להזיז את הבועה</value></data>
   <data name="Bubble_Dock" xml:space="preserve"><value>עגינה לקצה המסך</value></data>
   <data name="Bubble_Dock_None" xml:space="preserve"><value>ללא</value></data>
   <data name="Bubble_Dock_Left" xml:space="preserve"><value>שמאל</value></data>
@@ -72,6 +76,9 @@
   <data name="Panel_Installed" xml:space="preserve"><value>התוסף הותקן: {0}</value></data>
   <data name="Panel_InstallFailed" xml:space="preserve"><value>התקנת התוסף מהקובץ {0} נכשלה:
 {1}</value></data>
+  <data name="Panel_Search" xml:space="preserve"><value>חיפוש גאדג'ט לפי שם או תיאור</value></data>
+  <data name="Panel_SearchEmpty" xml:space="preserve"><value>לא נמצאו גאדג'טים מתאימים</value></data>
+  <data name="Panel_DndBanner" xml:space="preserve"><value>"נא לא להפריע" של Windows פעיל, ולכן בועות "תמיד עליון" הורדו זמנית לשולחן העבודה. הן יחזרו למעלה כשתכבו אותו. אפשר לבטל את ההתנהגות הזו בהגדרות.</value></data>
   <data name="Panel_Credit" xml:space="preserve"><value>נבנה ונכתב ע"י משה מזרחי</value></data>
   <data name="Panel_DesktopStrategy" xml:space="preserve"><value>מצב שולחן עבודה בלבד</value></data>
   <data name="Panel_Desktop_Owner" xml:space="preserve"><value>צמוד לשולחן העבודה (מומלץ)</value></data>
@@ -110,8 +117,8 @@
   <data name="Tour_Done" xml:space="preserve"><value>בואו נתחיל</value></data>
   <data name="Tour_1_Title" xml:space="preserve"><value>ברוכים הבאים 👋</value></data>
   <data name="Tour_1_Text" xml:space="preserve"><value>גאדג'טים לווינדוס שם על שולחן העבודה בועות זכוכית קטנות. הן מציגות מידע ושולטות במחשב בלחיצה אחת. הסיור לוקח פחות מדקה.</value></data>
-  <data name="Tour_2_Title" xml:space="preserve"><value>39 גאדג'טים מוכנים</value></data>
-  <data name="Tour_2_Text" xml:space="preserve"><value>בעמוד "גאדג'טים" הם מחולקים לחמש קטגוריות: מערכת וחומרה, מדיה ושמע, תצוגה וכלים חזותיים, פרודוקטיביות וטקסט, רשת וכלים. יש נגן מדיה, ניטור, דוגם צבעים, צילום מסך, טקסט מתמונה, מחשבון, מזג אוויר ועוד. "הוספה" פותחת בועה במקום פנוי.</value></data>
+  <data name="Tour_2_Title" xml:space="preserve"><value>38 גאדג'טים מוכנים</value></data>
+  <data name="Tour_2_Text" xml:space="preserve"><value>בעמוד "גאדג'טים" הם מחולקים לחמש קטגוריות: מערכת וחומרה, מדיה ושמע, תצוגה וכלים חזותיים, פרודוקטיביות וטקסט, רשת וכלים. יש נגן מדיה, ניטור, דוגם צבעים, צילום מסך, מחשבון, מזג אוויר ועוד. "הוספה" פותחת בועה במקום פנוי.</value></data>
   <data name="Tour_3_Title" xml:space="preserve"><value>הבועה</value></data>
   <data name="Tour_3_Text" xml:space="preserve"><value>במנוחה הבועה שקופה למחצה. ריחוף עכבר או נגיעה מעירים אותה וחושפים את הכפתורים. גוררים אותה לכל מקום, גם למסך אחר, ומשנים גודל עם הידית בפינה.</value></data>
   <data name="Tour_4_Title" xml:space="preserve"><value>הגדרות לכל בועה</value></data>

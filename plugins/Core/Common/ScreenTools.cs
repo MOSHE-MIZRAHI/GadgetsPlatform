@@ -109,5 +109,17 @@ internal static class ScreenTools
         return (info.szDevice, info.rcMonitor);
     }
 
+    [DllImport("user32.dll")] private static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
+
+    /// <summary>
+    /// מוציא את חלון הבועה מכל צילום מסך (WDA_EXCLUDEFROMCAPTURE, Windows 10 2004 ומעלה), כדי שזכוכית מגדלת
+    /// או דוגם צבעים לא יצלמו את עצמם. false מחזיר למצב רגיל.
+    /// </summary>
+    public static void ExcludeFromCapture(DependencyObject el, bool exclude)
+    {
+        var h = HostHandle(el);
+        if (h != IntPtr.Zero) SetWindowDisplayAffinity(h, exclude ? 0x11u : 0u);
+    }
+
     public static string Hex(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
 }

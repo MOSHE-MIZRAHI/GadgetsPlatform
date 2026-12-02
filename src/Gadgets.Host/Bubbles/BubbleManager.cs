@@ -62,7 +62,7 @@ internal sealed class BubbleManager : IDisposable
         _topMostTimer.Start();
 
         // מצב המחשב השתנה (מדיה, סוללה, נא לא להפריע): מחילים מחדש הצגה ושכבות
-        _context.Changed += () => { ApplyVisibility(); ReapplyLayers(); };
+        _context.Changed += () => { ApplyVisibility(); ReapplyLayers(); ContextChanged?.Invoke(); };
 
         PluginErrors.Raised += ex => { if (!TryRouteCrash(ex)) Logger.Error("חריגה בתוסף לא מזוהה", ex); };
     }
@@ -102,6 +102,7 @@ internal sealed class BubbleManager : IDisposable
             InstanceId = Guid.NewGuid().ToString("N")[..12],
             GadgetId = plugin.Manifest.Id,
             Layer = Settings.DefaultLayer,
+            IdleOpacity = Math.Clamp(plugin.Manifest.DefaultOpacity ?? 0.6, 0.2, 1.0),
         };
         Settings.Bubbles.Add(state);
         Store.RequestSave();
@@ -280,6 +281,12 @@ internal sealed class BubbleManager : IDisposable
         if (s.Layer == BubbleLayer.TopMost && Settings.FocusAssistDemote && _context.DoNotDisturb) return BubbleLayer.Desktop;
         return s.Layer;
     }
+
+    /// <summary>האם "נא לא להפריע" מוריד כרגע בועות "תמיד עליון" לשולחן העבודה.</summary>
+    public bool DndDemoting => Settings.FocusAssistDemote && _context.DoNotDisturb && Settings.Bubbles.Any(b => b.Layer == BubbleLayer.TopMost);
+
+    /// <summary>מצב המחשב השתנה (מדיה, סוללה, נא לא להפריע).</summary>
+    public event Action? ContextChanged;
 
     /// <summary>הבועה שינתה חוק הקשר: מחילים מיד.</summary>
     public void OnRulesChanged()

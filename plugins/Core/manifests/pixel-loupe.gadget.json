@@ -15,5 +15,6 @@
   "minWidth": 160,
   "minHeight": 140,
   "allowMultiple": true,
+  "defaultOpacity": 0.8,
   "permissions": []
 }

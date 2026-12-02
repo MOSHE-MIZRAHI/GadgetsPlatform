@@ -133,6 +133,14 @@
     </Style>
 
     <!-- בחירה בין אפשרויות (RadioButton בעיצוב "גלולה") -->
+    <!-- כותרת קטנה של קבוצה בלוח ההגדרות של בועה -->
+    <Style x:Key="SettingsSection" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource SubtleTextBrush}" />
+        <Setter Property="Margin" Value="4,10,4,5" />
+    </Style>
+
     <Style x:Key="BubblePill" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
@@ -142,7 +150,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" Background="{DynamicResource ControlFill}" CornerRadius="8" Padding="6,5" Margin="2,0">
+                    <Border x:Name="Bd" Background="{DynamicResource ControlFill}" CornerRadius="8" Padding="6,5" Margin="2,0" BorderThickness="1" BorderBrush="Transparent">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -151,7 +159,6 @@
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="#60FFFFFF" />
-                            <Setter TargetName="Bd" Property="BorderThickness" Value="1" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

@@ -44,9 +44,15 @@ public sealed class AudioBalanceGadget : GadgetBase
         row.Children.Add(_balance);
         root.Children.Add(row);
 
+        var bottom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
         _value = Ui.Label("", 11, Ui.Subtle);
-        _value.HorizontalAlignment = HorizontalAlignment.Center;
-        root.Children.Add(_value);
+        bottom.Children.Add(_value);
+        var reset = Ui.NoDrag(Ui.Chip("⟲ מרכז"));
+        reset.ToolTip = "איפוס האיזון: אותה עוצמה בשני הערוצים";
+        reset.Margin = new Thickness(8, 0, 0, 0);
+        reset.Click += (_, _) => { _balance.Value = 0; ApplyBalance(0); };
+        bottom.Children.Add(reset);
+        root.Children.Add(bottom);
         UpdateUi();
         return root;
     }

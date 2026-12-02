@@ -82,6 +82,7 @@ internal sealed class ControlPanelWindow : Window
         logo.Children.Add(new TextBlock { Text = Loc.Get("AppName"), FontSize = 17, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
         nav.Children.Add(logo);
         AddNav(nav, "gadgets", "", "Panel_NavGadgets");
+        AddNav(nav, "profiles", "", "Panel_Profiles");
         AddNav(nav, "themes", "", "Panel_NavThemes");
         AddNav(nav, "settings", "", "Panel_NavSettings");
         AddNav(nav, "about", "", "Panel_NavAbout");
@@ -106,8 +107,16 @@ internal sealed class ControlPanelWindow : Window
         };
         // בלי "קפיצה" של כל החלון כשמגיעים לסוף הגלילה במגע
         ManipulationBoundaryFeedback += (_, e) => e.Handled = true;
-        Grid.SetColumn(scroll, 1);
-        root.Children.Add(scroll);
+        // באנר "נא לא להפריע" מעל התוכן, ומתחתיו העמוד
+        var main = new DockPanel();
+        _dndBanner = BuildDndBanner();
+        DockPanel.SetDock(_dndBanner, Dock.Top);
+        main.Children.Add(_dndBanner);
+        main.Children.Add(scroll);
+        Grid.SetColumn(main, 1);
+        root.Children.Add(main);
+        UpdateDndBanner();
+        _mgr.ContextChanged += UpdateDndBanner;
         _root = root;
         root.FlowDirection = FlowDirection.RightToLeft;
         Content = root;
@@ -145,6 +154,7 @@ internal sealed class ControlPanelWindow : Window
         _page.Content = id switch
         {
             "themes" => BuildThemesPage(),
+            "profiles" => BuildProfilesPage(),
             "settings" => BuildSettingsPage(),
             "about" => BuildAboutPage(),
             _ => BuildGadgetsPage(),
@@ -188,7 +198,14 @@ internal sealed class ControlPanelWindow : Window
         page.Children.Add(tools);
         if (_groupBuilder) page.Children.Add(GroupBuilder());
         if (_mgr.Groups.Any()) page.Children.Add(GroupList());
-        page.Children.Add(ProfilesCard());
+
+        // חיפוש חי לפי שם ותיאור (בלי לבנות את העמוד מחדש, כדי שהתיבה לא תאבד את הפוקוס)
+        var search = new TextBox { Text = _search, FontSize = 13.5, Padding = new Thickness(10, 6, 10, 6), MinWidth = 320, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left };
+        var searchHint = new TextBlock { Text = "🔎 " + Loc.Get("Panel_Search"), FontSize = 13, Foreground = Subtle(), IsHitTestVisible = false, Margin = new Thickness(12, 7, 12, 0) };
+        var searchBox = new Grid { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
+        searchBox.Children.Add(search);
+        searchBox.Children.Add(searchHint);
+        page.Children.Add(searchBox);
 
         // חמש קטגוריות קבועות בלשוניות; קטגוריות של תוספים חיצוניים מצטרפות אחריהן
         var cats = Categories.Concat(_mgr.Catalog.All.Select(CategoryOf).Where(c => !Categories.Contains(c)).Distinct().OrderBy(c => c)).ToList();
@@ -210,19 +227,57 @@ internal sealed class ControlPanelWindow : Window
         }
         page.Children.Add(tabs);
 
+        var sections = new List<(TextBlock header, WrapPanel wrap, List<(Border card, PluginInfo p)> cards)>();
         foreach (var group in _mgr.Catalog.All.Where(p => _category.Length == 0 || CategoryOf(p) == _category)
                      .GroupBy(CategoryOf).OrderBy(g => cats.IndexOf(g.Key)))
         {
-            page.Children.Add(new TextBlock
+            var header = new TextBlock
             {
                 Text = group.Key,
                 FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 8, 2, 8),
                 Foreground = Subtle(),
-            });
+            };
+            page.Children.Add(header);
             var wrap = new WrapPanel();
-            foreach (var p in group.OrderBy(p => p.Manifest.Name)) wrap.Children.Add(GadgetCard(p));
+            var cards = new List<(Border, PluginInfo)>();
+            foreach (var p in group.OrderBy(p => p.Manifest.Name))
+            {
+                var card = GadgetCard(p);
+                cards.Add((card, p));
+                wrap.Children.Add(card);
+            }
             page.Children.Add(wrap);
+            sections.Add((header, wrap, cards));
         }
+        var empty = new TextBlock { Text = Loc.Get("Panel_SearchEmpty"), FontSize = 13, Foreground = Subtle(), Margin = new Thickness(2, 8, 2, 8), Visibility = Visibility.Collapsed };
+        page.Children.Add(empty);
+
+        void Filter()
+        {
+            _search = search.Text;
+            searchHint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            var q = search.Text.Trim();
+            var any = false;
+            foreach (var (header, wrap, cards) in sections)
+            {
+                var shown = 0;
+                foreach (var (card, p) in cards)
+                {
+                    var match = q.Length == 0
+                        || p.Manifest.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+                        || p.Manifest.Description.Contains(q, StringComparison.OrdinalIgnoreCase)
+                        || p.Manifest.Id.Contains(q, StringComparison.OrdinalIgnoreCase);
+                    card.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+                    if (match) shown++;
+                }
+                header.Visibility = wrap.Visibility = shown > 0 ? Visibility.Visible : Visibility.Collapsed;
+                any |= shown > 0;
+            }
+            empty.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+        }
+        search.TextChanged += (_, _) => Filter();
+        Filter();
+        if (_search.Length > 0) Dispatcher.BeginInvoke(() => { search.Focus(); search.CaretIndex = search.Text.Length; }, DispatcherPriority.Input);
         return page;
     }
 
@@ -233,12 +288,50 @@ internal sealed class ControlPanelWindow : Window
 
     // ---------- פרופילים ----------
 
+    private string _search = "";
+
+    private UIElement BuildProfilesPage()
+    {
+        var page = new StackPanel();
+        page.Children.Add(PageHeader("Panel_Profiles", "Panel_ProfilesHint"));
+        page.Children.Add(ProfilesCard());
+        return page;
+    }
+
+    // ---------- באנר "נא לא להפריע" ----------
+
+    private Border _dndBanner = null!;
+    private bool _dndDismissed;
+
+    private Border BuildDndBanner()
+    {
+        var row = new DockPanel();
+        var close = new Button { Content = "✕", Padding = new Thickness(8, 2, 8, 2), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = Loc.Get("Bubble_Close") };
+        close.SetResourceReference(Control.ForegroundProperty, "TextBrush");
+        close.Click += (_, _) => { _dndDismissed = true; UpdateDndBanner(); };
+        DockPanel.SetDock(close, Dock.Right);
+        row.Children.Add(close);
+        row.Children.Add(new TextBlock { Text = "🌙  " + Loc.Get("Panel_DndBanner"), FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+        return new Border
+        {
+            Child = row, Padding = new Thickness(16, 10, 12, 10), Margin = new Thickness(20, 14, 20, 0), CornerRadius = new CornerRadius(10),
+            Background = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xC1, 0x5E)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0xA0, 0xFF, 0xC1, 0x5E)), BorderThickness = new Thickness(1),
+        };
+    }
+
+    private void UpdateDndBanner()
+    {
+        var on = _mgr.DndDemoting;
+        if (!on) _dndDismissed = false; // בפעם הבאה ש"נא לא להפריע" יופעל, הבאנר יופיע שוב
+        _dndBanner.Visibility = on && !_dndDismissed ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+
     /// <summary>פרופילים: שמירת הסידור הנוכחי בשם, ומעבר בין סידורים שמורים.</summary>
     private UIElement ProfilesCard()
     {
         var stack = new StackPanel();
-        stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_Profiles"), FontSize = 15, FontWeight = FontWeights.SemiBold });
-        stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_ProfilesHint"), FontSize = 12.5, Foreground = Subtle(), Margin = new Thickness(0, 4, 0, 10), TextWrapping = TextWrapping.Wrap });
 
         var saveRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
         var name = new TextBox { MinWidth = 200, FontSize = 13, Padding = new Thickness(6, 4, 6, 4), VerticalContentAlignment = VerticalAlignment.Center };
@@ -246,7 +339,7 @@ internal sealed class ControlPanelWindow : Window
         {
             if (name.Text.Trim().Length == 0) return;
             _mgr.SaveProfile(name.Text);
-            Navigate("gadgets");
+            Navigate("profiles");
         }, accent: true);
         save.Margin = new Thickness(8, 0, 0, 0);
         DockPanel.SetDock(save, Dock.Right);
@@ -259,8 +352,8 @@ internal sealed class ControlPanelWindow : Window
             var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             var n = p.Name;
-            buttons.Children.Add(Button(Loc.Get("Panel_ProfileLoad"), () => { _mgr.LoadProfile(n); Navigate("gadgets"); }));
-            buttons.Children.Add(ConfirmButton(Loc.Get("Panel_Remove"), () => { _mgr.DeleteProfile(n); Navigate("gadgets"); }));
+            buttons.Children.Add(Button(Loc.Get("Panel_ProfileLoad"), () => { _mgr.LoadProfile(n); Navigate("profiles"); }));
+            buttons.Children.Add(ConfirmButton(Loc.Get("Panel_Remove"), () => { _mgr.DeleteProfile(n); Navigate("profiles"); }));
             DockPanel.SetDock(buttons, Dock.Right);
             row.Children.Add(buttons);
             row.Children.Add(new TextBlock { Text = $"🗂 {p.Name}  ·  {Loc.Format("Panel_ProfileCount", p.Bubbles.Count)}", FontSize = 13, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -268,7 +361,7 @@ internal sealed class ControlPanelWindow : Window
         }
         var card = Card(stack);
         card.Margin = new Thickness(0, 0, 14, 18);
-        card.MaxWidth = 620;
+        card.MaxWidth = 680;
         card.HorizontalAlignment = HorizontalAlignment.Left;
         return card;
     }
@@ -942,6 +1035,7 @@ internal sealed class ControlPanelWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _mgr.BubblesChanged -= OnBubblesChanged;
+        _mgr.ContextChanged -= UpdateDndBanner;
         ThemeManager.Changed -= OnThemeChanged;
         base.OnClosed(e);
     }
