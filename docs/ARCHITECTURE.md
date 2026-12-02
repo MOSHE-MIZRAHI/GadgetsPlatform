@@ -181,7 +181,7 @@ gadget.onOptionChanged((key, value) => { /* מתג מ-"options" השתנה */ })
 - יומן: `%LocalAppData%\GadgetsPlatform\logs\host.log`.
 
 אפשרויות שאין להן עדיין מתג במגש (עורכים ב-settings.json כשהתוכנה סגורה):
-`"Glass": "Auto" | "Acrylic" | "Blur" | "None"`, `"DesktopStrategy": "DesktopOwner" | "BottomMost"`, `"TouchIdleSeconds": 4`, `"SnapDistance": 14`.
+`"DesktopStrategy": "DesktopOwner" | "BottomMost"`, `"TouchIdleSeconds": 4`, `"SnapDistance": 14`.
 
 ## גאדג'טי הליבה (שלב 3)
 

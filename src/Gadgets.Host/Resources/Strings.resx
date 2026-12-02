@@ -54,11 +54,6 @@
   <data name="Panel_TouchIdle" xml:space="preserve"><value>חזרה למנוחה אחרי מגע (שניות)</value></data>
   <data name="Panel_Advanced" xml:space="preserve"><value>מתקדם</value></data>
   <data name="Panel_Credit" xml:space="preserve"><value>נבנה ונכתב ע"י משה מזרחי</value></data>
-  <data name="Panel_GlassMode" xml:space="preserve"><value>אפקט זכוכית</value></data>
-  <data name="Panel_Glass_Auto" xml:space="preserve"><value>מצויר (מומלץ, פינות עגולות)</value></data>
-  <data name="Panel_Glass_Blur" xml:space="preserve"><value>טשטוש מערכת (ניסיוני)</value></data>
-  <data name="Panel_Glass_Acrylic" xml:space="preserve"><value>אקריליק (ניסיוני)</value></data>
-  <data name="Panel_GlassNote" xml:space="preserve"><value>שינוי אפקט הזכוכית יחול על בועות חדשות ואחרי הפעלה מחדש של התוכנה.</value></data>
   <data name="Panel_DesktopStrategy" xml:space="preserve"><value>מצב שולחן עבודה בלבד</value></data>
   <data name="Panel_Desktop_Owner" xml:space="preserve"><value>צמוד לשולחן העבודה (מומלץ)</value></data>
   <data name="Panel_Desktop_Bottom" xml:space="preserve"><value>תחתית החלונות (חלופה)</value></data>
@@ -73,16 +68,18 @@
   <data name="Panel_Hotkey" xml:space="preserve"><value>קיצור מקלדת להצגה/הסתרה של כל הבועות: {0}</value></data>
   <data name="Panel_RemoveAll" xml:space="preserve"><value>סגירת כל הבועות</value></data>
   <data name="Panel_NewGroup" xml:space="preserve"><value>בועה משולבת חדשה</value></data>
-  <data name="Panel_GroupPick" xml:space="preserve"><value>בחרו 2 עד 4 גאדג'טים שיוצגו יחד בבועה אחת. כל גאדג'ט שומר על ההגדרות שלו.</value></data>
+  <data name="Panel_GroupPick" xml:space="preserve"><value>בחרו 2 עד 12 גאדג'טים שיוצגו יחד בבועה אחת. כל גאדג'ט שומר על ההגדרות שלו. מעל 4 גאדג'טים, "זה לצד זה" ו"אחד מעל השני" נפתחים כרשת.</value></data>
   <data name="Panel_GroupCreate" xml:space="preserve"><value>יצירת הבועה</value></data>
-  <data name="Panel_GroupLimit" xml:space="preserve"><value>אפשר לשלב עד 4 גאדג'טים בבועה אחת. בטלו בחירה של גאדג'ט אחר כדי להוסיף את זה.</value></data>
+  <data name="Panel_GroupLimit" xml:space="preserve"><value>אפשר לשלב עד 12 גאדג'טים בבועה אחת. בטלו בחירה של גאדג'ט אחר כדי להוסיף את זה.</value></data>
   <data name="Panel_GroupsTitle" xml:space="preserve"><value>בועות משולבות</value></data>
   <data name="Panel_GroupAlreadyOpen" xml:space="preserve"><value>הגאדג'ט כבר פתוח, ואפשר להפעיל אותו רק פעם אחת</value></data>
   <data name="Group_Title" xml:space="preserve"><value>בועה משולבת</value></data>
   <data name="Group_Layout" xml:space="preserve"><value>צורת תצוגה</value></data>
   <data name="Group_Layout_row" xml:space="preserve"><value>זה לצד זה</value></data>
   <data name="Group_Layout_column" xml:space="preserve"><value>אחד מעל השני</value></data>
+  <data name="Group_Layout_grid" xml:space="preserve"><value>רשת</value></data>
   <data name="Group_Layout_tabs" xml:space="preserve"><value>לשוניות</value></data>
+  <data name="Panel_CategoryAll" xml:space="preserve"><value>הכל</value></data>
   <data name="Group_Layout_main" xml:space="preserve"><value>ראשי וקטנים</value></data>
   <data name="Group_SwapHint" xml:space="preserve"><value>לחיצה מעבירה לתצוגה הראשית</value></data>
   <data name="Panel_DefaultLayer" xml:space="preserve"><value>בועות חדשות נפתחות במצב:</value></data>

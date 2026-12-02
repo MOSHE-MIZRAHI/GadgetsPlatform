@@ -50,9 +50,8 @@ internal sealed class ControlPanelWindow : Window
         MinHeight = 460;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         WindowState = WindowState.Maximized; // נפתח על כל המסך
-        // החלון עצמו LTR כדי שכפתורי המזעור, ההגדלה והסגירה יישארו בצד ימין כמו בכל חלון ב-Windows;
-        // התוכן בפנים (root) הוא RTL מלא
-        FlowDirection = FlowDirection.LeftToRight;
+        // החלון כולו RTL: כפתורי המזעור, ההגדלה והסגירה בצד שמאל, כמו בתוכנות בעברית
+        FlowDirection = FlowDirection.RightToLeft;
         FontFamily = (FontFamily)FindResource("UiFont");
         SetResourceReference(BackgroundProperty, "WindowBackground");
         SetResourceReference(ForegroundProperty, "TextBrush");
@@ -181,27 +180,53 @@ internal sealed class ControlPanelWindow : Window
         if (_groupBuilder) page.Children.Add(GroupBuilder());
         if (_mgr.Groups.Any()) page.Children.Add(GroupList());
 
-        foreach (var group in _mgr.Catalog.All.OrderBy(p => p.Manifest.Category).ThenBy(p => p.Manifest.Name).GroupBy(p => p.Manifest.Category))
+        // חמש קטגוריות קבועות בלשוניות; קטגוריות של תוספים חיצוניים מצטרפות אחריהן
+        var cats = Categories.Concat(_mgr.Catalog.All.Select(CategoryOf).Where(c => !Categories.Contains(c)).Distinct().OrderBy(c => c)).ToList();
+        if (_category.Length > 0 && !cats.Contains(_category)) _category = "";
+        var tabs = new WrapPanel { Margin = new Thickness(0, 4, 0, 12) };
+        foreach (var c in new[] { "" }.Concat(cats))
+        {
+            var count = _mgr.Catalog.All.Count(p => c.Length == 0 || CategoryOf(p) == c);
+            if (count == 0 && c.Length > 0) continue;
+            var tab = new RadioButton
+            {
+                Content = $"{(c.Length == 0 ? Loc.Get("Panel_CategoryAll") : c)} ({count})",
+                GroupName = "gadgetCategory", IsChecked = c == _category, MinWidth = 90, Margin = new Thickness(0, 0, 6, 6),
+            };
+            if (TryFindResource("BubblePill") is Style st) tab.Style = st;
+            var value = c;
+            tab.Checked += (_, _) => { _category = value; Navigate("gadgets"); };
+            tabs.Children.Add(tab);
+        }
+        page.Children.Add(tabs);
+
+        foreach (var group in _mgr.Catalog.All.Where(p => _category.Length == 0 || CategoryOf(p) == _category)
+                     .GroupBy(CategoryOf).OrderBy(g => cats.IndexOf(g.Key)))
         {
             page.Children.Add(new TextBlock
             {
-                Text = string.IsNullOrWhiteSpace(group.Key) ? "כללי" : group.Key,
+                Text = group.Key,
                 FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 8, 2, 8),
                 Foreground = Subtle(),
             });
             var wrap = new WrapPanel();
-            foreach (var p in group) wrap.Children.Add(GadgetCard(p));
+            foreach (var p in group.OrderBy(p => p.Manifest.Name)) wrap.Children.Add(GadgetCard(p));
             page.Children.Add(wrap);
         }
         return page;
     }
+
+    /// <summary>הקטגוריות הקבועות של לוח הבקרה, לפי הסדר.</summary>
+    private static readonly string[] Categories = ["מערכת וחומרה", "מדיה ושמע", "תצוגה וכלים חזותיים", "פרודוקטיביות וטקסט", "רשת וכלים"];
+    private string _category = "";
+    private static string CategoryOf(PluginInfo p) => string.IsNullOrWhiteSpace(p.Manifest.Category) ? "כללי" : p.Manifest.Category.Trim();
 
     // ---------- בועה משולבת ----------
     private bool _groupBuilder;
     private readonly List<string> _groupPick = [];
     private string _groupLayout = GroupLayouts.Row;
 
-    /// <summary>בונה בועה משולבת: בחירת 2 עד 4 גאדג'טים וצורת תצוגה.</summary>
+    /// <summary>בונה בועה משולבת: בחירת 2 עד 12 גאדג'טים וצורת תצוגה.</summary>
     private UIElement GroupBuilder()
     {
         var stack = new StackPanel();
@@ -237,9 +262,9 @@ internal sealed class ControlPanelWindow : Window
             var id = m.Id;
             cb.Checked += (_, _) =>
             {
-                if (_groupPick.Count >= 4)
+                if (_groupPick.Count >= GroupLayouts.MaxMembers)
                 {
-                    // עד 4 גאדג'טים בבועה: מבטלים את הסימון ומציגים הודעה
+                    // עד 12 גאדג'טים בבועה: מבטלים את הסימון ומציגים הודעה
                     cb.IsChecked = false;
                     limitError.Visibility = Visibility.Visible;
                     return;
@@ -248,7 +273,7 @@ internal sealed class ControlPanelWindow : Window
                 if (!_groupPick.Contains(id)) _groupPick.Add(id);
                 create.IsEnabled = _groupPick.Count >= 2;
             };
-            cb.Unchecked += (_, _) => { _groupPick.Remove(id); create.IsEnabled = _groupPick.Count >= 2; if (_groupPick.Count < 4) limitError.Visibility = Visibility.Collapsed; };
+            cb.Unchecked += (_, _) => { _groupPick.Remove(id); create.IsEnabled = _groupPick.Count >= 2; if (_groupPick.Count < GroupLayouts.MaxMembers) limitError.Visibility = Visibility.Collapsed; };
             boxes.Add(cb);
             picks.Children.Add(cb);
         }
@@ -476,11 +501,6 @@ internal sealed class ControlPanelWindow : Window
         // מתקדם
         var adv = new StackPanel();
         adv.Children.Add(SectionTitle("Panel_Advanced"));
-        adv.Children.Add(new TextBlock { Text = Loc.Get("Panel_GlassMode"), FontSize = 13, Margin = new Thickness(0, 0, 0, 6) });
-        adv.Children.Add(Choice("glass", s.Glass == GlassMode.None ? GlassMode.Auto.ToString() : s.Glass.ToString(),
-            [(GlassMode.Auto.ToString(), "Panel_Glass_Auto"), (GlassMode.Blur.ToString(), "Panel_Glass_Blur"), (GlassMode.Acrylic.ToString(), "Panel_Glass_Acrylic")],
-            v => { s.Glass = Enum.Parse<GlassMode>(v); Save(); }));
-        adv.Children.Add(new TextBlock { Text = Loc.Get("Panel_GlassNote"), FontSize = 11.5, Foreground = Subtle(), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 14) });
         adv.Children.Add(new TextBlock { Text = Loc.Get("Panel_DesktopStrategy"), FontSize = 13, Margin = new Thickness(0, 0, 0, 6) });
         adv.Children.Add(Choice("desk", s.DesktopStrategy.ToString(),
             [(DesktopStrategy.DesktopOwner.ToString(), "Panel_Desktop_Owner"), (DesktopStrategy.BottomMost.ToString(), "Panel_Desktop_Bottom")],

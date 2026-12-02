@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "author": "Gadgets Platform",
   "icon": "📊",
-  "category": "ניטור",
+  "category": "מערכת וחומרה",
   "type": "dotnet",
   "entry": "Gadgets.Plugins.SystemMonitor.dll",
   "className": "Gadgets.Plugins.SystemMonitor.CpuRamGadget",

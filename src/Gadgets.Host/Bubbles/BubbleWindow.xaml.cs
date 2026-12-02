@@ -133,8 +133,6 @@ public partial class BubbleWindow : Window
         {
             if (e.Key == System.Windows.Input.Key.Escape && _settingsOpen) { CloseSettings(); e.Handled = true; }
         };
-        SizeChanged += (_, _) => UpdateRegion();
-        DpiChanged += (_, _) => UpdateRegion();
 
         MouseEnter += OnMouseEnterBubble;
         MouseLeave += OnMouseLeaveBubble;
@@ -179,10 +177,8 @@ public partial class BubbleWindow : Window
         if (_mgr.Settings.LowMemoryRendering && !UsesWeb && source?.CompositionTarget is { } target)
             target.RenderMode = RenderMode.SoftwareOnly;
 
-        GlassEffect.Apply(Hwnd, _mgr.Settings.Glass);
         RestorePosition();
         ApplyLayer();
-        UpdateRegion();
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -223,17 +219,6 @@ public partial class BubbleWindow : Window
             if (d.GetType().Name.StartsWith("WebView2", StringComparison.Ordinal)) return true;
         }
         return false;
-    }
-
-    /// <summary>מחיל חיתוך פינות מעוגלות בגודל הפיזי הנוכחי.</summary>
-    private void UpdateRegion()
-    {
-        // חיתוך אזור נחוץ רק כשטשטוש DWM פעיל (מצב ניסיוני)
-        if (Hwnd == IntPtr.Zero || _mgr.Settings.Glass is GlassMode.None or GlassMode.Auto) return;
-        if (!GetWindowRect(Hwnd, out var r)) return;
-        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        var radius = (int)Math.Round((double)FindResource("BubbleRadiusValue") * scale);
-        GlassEffect.ApplyRoundedRegion(Hwnd, r.Width, r.Height, radius);
     }
 
     // =====================================================================

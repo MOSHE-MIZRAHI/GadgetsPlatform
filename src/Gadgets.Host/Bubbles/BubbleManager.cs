@@ -105,17 +105,19 @@ internal sealed class BubbleManager : IDisposable
         Spawn(state);
     }
 
-    /// <summary>יוצר בועה משולבת עם 2 עד 4 גאדג'טים, בצורת התצוגה שנבחרה.</summary>
+    /// <summary>יוצר בועה משולבת עם 2 עד 12 גאדג'טים, בצורת התצוגה שנבחרה.</summary>
     public void AddGroup(IReadOnlyList<string> gadgetIds, string layout)
     {
-        var ids = gadgetIds.Where(id => Catalog.Find(id) != null).Distinct(StringComparer.OrdinalIgnoreCase).Take(4).ToList();
+        var ids = gadgetIds.Where(id => Catalog.Find(id) != null).Distinct(StringComparer.OrdinalIgnoreCase).Take(GroupLayouts.MaxMembers).ToList();
         if (ids.Count < 2) return;
+        if (!GroupLayouts.All.Contains(layout)) layout = GroupLayouts.Row;
+        if (ids.Count > GroupLayouts.MaxInLine && layout is GroupLayouts.Row or GroupLayouts.Column) layout = GroupLayouts.Grid;
         var state = new BubbleState
         {
             InstanceId = Guid.NewGuid().ToString("N")[..12],
             GadgetId = GroupLayouts.GroupGadgetId,
             Layer = Settings.DefaultLayer,
-            GroupLayout = GroupLayouts.All.Contains(layout) ? layout : GroupLayouts.Row,
+            GroupLayout = layout,
             Members = ids.Select(id => new GroupMember { GadgetId = Catalog.Find(id)!.Manifest.Id, InstanceId = Guid.NewGuid().ToString("N")[..12] }).ToList(),
         };
         Settings.Bubbles.Add(state);

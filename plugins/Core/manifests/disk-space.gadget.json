@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "author": "Gadgets Platform",
   "icon": "💽",
-  "category": "ניטור",
+  "category": "מערכת וחומרה",
   "type": "dotnet",
   "entry": "Gadgets.Plugins.Core.dll",
   "className": "Gadgets.Plugins.Core.Monitor.DiskGadget",

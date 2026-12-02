@@ -13,8 +13,8 @@ using Gadgets.Host.Settings;
 namespace Gadgets.Host.Bubbles;
 
 /// <summary>
-/// בועה משולבת: 2 עד 4 גאדג'טים בבועה אחת, בארבע צורות תצוגה:
-/// זה לצד זה (row), אחד מעל השני (column), לשוניות (tabs), וראשי עם קטנים (main).
+/// בועה משולבת: 2 עד 12 גאדג'טים בבועה אחת, בחמש צורות תצוגה:
+/// זה לצד זה (row), אחד מעל השני (column), רשת (grid), לשוניות (tabs), וראשי עם קטנים (main).
 /// כל גאדג'ט רץ בתא משלו (GadgetSlot) עם הגדרות ובידוד קריסות משלו.
 /// </summary>
 public partial class BubbleWindow
@@ -63,7 +63,9 @@ public partial class BubbleWindow
         return GroupLayout switch
         {
             GroupLayouts.Column => (s.Max(W) + m, s.Sum(H) + seps + m),
-            GroupLayouts.Tabs => (Math.Max(s.Max(W), s.Count * 100 + GearRoom) + m, s.Max(H) + TabStripHeight + m),
+            GroupLayouts.Grid => (GridCols(s.Count) * s.Max(W) + (GridCols(s.Count) - 1) * SepSize + m,
+                                  GridRows(s.Count) * s.Max(H) + (GridRows(s.Count) - 1) * SepSize + m),
+            GroupLayouts.Tabs => (Math.Max(s.Max(W), Math.Min(s.Count, 6) * 100 + GearRoom) + m, s.Max(H) + TabStripHeight + m),
             GroupLayouts.Main => (W(s[0]) + SepSize + s.Skip(1).Max(W) * SmallScale + m,
                                   Math.Max(H(s[0]), s.Skip(1).Sum(H) * SmallScale + (s.Count - 2) * SepSize) + m),
             _ => (s.Sum(W) + seps + m, s.Max(H) + m),
@@ -91,11 +93,18 @@ public partial class BubbleWindow
     private void RebuildGroupView()
     {
         if (_slots is null) return;
-        foreach (var slot in _slots) Detach(slot.Root);
+        foreach (var slot in _slots)
+        {
+            Detach(slot.Root);
+            slot.Root.Margin = default;
+            slot.Root.ClearValue(Grid.RowProperty);
+            slot.Root.ClearValue(Grid.ColumnProperty);
+        }
         _relayoutTabs = null;
         GadgetHost.Content = GroupLayout switch
         {
             GroupLayouts.Column => BuildStack(vertical: true),
+            GroupLayouts.Grid => BuildGrid(),
             GroupLayouts.Tabs => BuildTabs(),
             GroupLayouts.Main => BuildMain(),
             _ => BuildStack(vertical: false),
@@ -158,6 +167,28 @@ public partial class BubbleWindow
     }
 
     /// <summary>לשוניות: שורת כפתורים למעלה, ומתחת גאדג'ט אחד גלוי בכל רגע.</summary>
+    private static int GridCols(int n) => (int)Math.Ceiling(Math.Sqrt(n));
+    private static int GridRows(int n) => (int)Math.Ceiling(n / (double)GridCols(n));
+
+    /// <summary>רשת: תאים שווים בשורות ועמודות (2 על 2, 3 על 3 וכו'), לבועות עם הרבה גאדג'טים.</summary>
+    private Grid BuildGrid()
+    {
+        var g = new Grid();
+        int cols = GridCols(_slots!.Count), rows = GridRows(_slots.Count);
+        for (var c = 0; c < cols; c++) g.ColumnDefinitions.Add(new ColumnDefinition());
+        for (var r = 0; r < rows; r++) g.RowDefinitions.Add(new RowDefinition());
+        for (var i = 0; i < _slots.Count; i++)
+        {
+            var s = _slots[i];
+            s.Root.Visibility = Visibility.Visible;
+            s.Root.Margin = new Thickness(SepSize / 2);
+            Grid.SetColumn(s.Root, i % cols);
+            Grid.SetRow(s.Root, i / cols);
+            g.Children.Add(s.Root);
+        }
+        return g;
+    }
+
     private const double GearRoom = 30;        // מקום לגלגל השיניים בצד ימין של שורת הלשוניות
     private Action? _relayoutTabs;
 
@@ -313,7 +344,7 @@ public partial class BubbleWindow
     private void BuildGroupOptions()
     {
         GadgetOptionsPanel.Children.Add(new TextBlock { Text = Loc.Get("Group_Layout"), FontSize = 12, Margin = new Thickness(0, 0, 0, 4) });
-        var grid = new UniformGrid { Columns = 2, Margin = new Thickness(0, 0, 0, 10) };
+        var grid = new UniformGrid { Columns = 3, Margin = new Thickness(0, 0, 0, 10) };
         foreach (var layout in GroupLayouts.All)
         {
             var rb = new RadioButton

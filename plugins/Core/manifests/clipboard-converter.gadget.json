@@ -5,7 +5,7 @@
   "version": "1.1.0",
   "author": "Gadgets Platform",
   "icon": "💱",
-  "category": "כלים חכמים",
+  "category": "פרודוקטיביות וטקסט",
   "type": "dotnet",
   "entry": "Gadgets.Plugins.Core.dll",
   "className": "Gadgets.Plugins.Core.Utilities.ClipboardConverterGadget",

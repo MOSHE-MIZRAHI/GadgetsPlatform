@@ -70,8 +70,12 @@ public sealed class GroupMember
 /// <summary>מזהי צורות התצוגה של בועה משולבת.</summary>
 public static class GroupLayouts
 {
-    public const string Row = "row", Column = "column", Tabs = "tabs", Main = "main";
-    public static readonly string[] All = [Row, Column, Tabs, Main];
+    public const string Row = "row", Column = "column", Grid = "grid", Tabs = "tabs", Main = "main";
+    public static readonly string[] All = [Row, Column, Grid, Tabs, Main];
+    /// <summary>מספר הגאדג'טים המרבי בבועה משולבת.</summary>
+    public const int MaxMembers = 12;
+    /// <summary>מעל המספר הזה, "זה לצד זה" ו"אחד מעל השני" נעשים ארוכים מדי, ולכן בועה חדשה נפתחת כרשת.</summary>
+    public const int MaxInLine = 4;
     public const string GroupGadgetId = "group";
 }
 
@@ -89,9 +93,6 @@ public sealed class AppSettings
 
     /// <summary>מרחק ההצמדה בפיקסלים פיזיים.</summary>
     public int SnapDistance { get; set; } = 14;
-
-    [JsonConverter(typeof(JsonStringEnumConverter<GlassMode>))]
-    public GlassMode Glass { get; set; } = GlassMode.Auto;
 
     [JsonConverter(typeof(JsonStringEnumConverter<DesktopStrategy>))]
     public DesktopStrategy DesktopStrategy { get; set; } = DesktopStrategy.DesktopOwner;
