@@ -1,7 +1,7 @@
 # מוזיקה מקורית לסרטון 0.12: 116 BPM, רה מינור, פד "נושם" עם דחיסה לפי הקיק, פלאק מלודי ושבירה קצרה באמצע
 import numpy as np, wave
 SR=44100; BPM=116; BEAT=60/BPM; BAR=4*BEAT
-BARS=16; TAIL=1.8
+BARS=26; TAIL=1.8
 N=int((BARS*BAR+TAIL)*SR)
 drums=np.zeros(N); music=np.zeros(N); rng=np.random.default_rng(11)
 def add(buf,sig,t,g=1.0):
@@ -44,7 +44,7 @@ def pad(ch,dur):
 chords=[[62,65,69],[58,62,65],[57,60,65],[55,60,64]]
 roots=[38,34,41,36]
 mel=[74,72,69,72, 74,77,76,72, 69,72,74,72, 67,69,72,76]  # פנטטוני, פעמה וחצי
-BREAK=8
+BREAK=13
 for bar in range(BARS):
     t0=bar*BAR; c=chords[bar%4]; r=roots[bar%4]
     intro= bar==0; brk= bar==BREAK
