@@ -11,6 +11,8 @@
   <data name="Tray_HideAll" xml:space="preserve"><value>הסתרת כל הבועות</value></data>
   <data name="Tray_ReloadPlugins" xml:space="preserve"><value>טעינת תוספים מחדש</value></data>
   <data name="Tray_OpenPluginsFolder" xml:space="preserve"><value>פתיחת תיקיית התוספים</value></data>
+  <data name="Panel_DevKit" xml:space="preserve"><value>📘 ערכת פיתוח תוספים</value></data>
+  <data name="Panel_DevKitMissing" xml:space="preserve"><value>ערכת הפיתוח לא נמצאה בגרסה הזו. היא נמצאת גם בתיקייה PluginDevKit שבקובץ ההורדה</value></data>
   <data name="Tray_RunAtStartup" xml:space="preserve"><value>הפעלה עם עליית Windows</value></data>
   <data name="Tray_HideOnFullscreen" xml:space="preserve"><value>הסתרת בועות כשאפליקציה במסך מלא</value></data>
   <data name="Tray_SnapToEdges" xml:space="preserve"><value>הצמדה לקצוות ולבועות אחרות</value></data>

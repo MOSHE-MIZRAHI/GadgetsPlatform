@@ -86,6 +86,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\app.ico" LogicalName="Gadgets.AppIcon.ico" />
+    <!-- ערכת פיתוח התוספים (נבנית ב-tools/make_devkit.py לפני ההפצה): SDK, תבניות ומדריך -->
+    <EmbeddedResource Include="..\..\artifacts\PluginDevKit.zip" LogicalName="Gadgets.PluginDevKit.zip" WithCulture="false" Type="Non-Resx" Condition="Exists('..\..\artifacts\PluginDevKit.zip')" />
     <EmbeddedResource Update="Resources\Strings.resx">
       <LogicalName>Gadgets.Host.Resources.Strings.resources</LogicalName>
     </EmbeddedResource>
