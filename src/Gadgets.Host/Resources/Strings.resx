@@ -53,10 +53,11 @@
   <data name="Panel_Behavior" xml:space="preserve"><value>התנהגות</value></data>
   <data name="Panel_TouchIdle" xml:space="preserve"><value>חזרה למנוחה אחרי מגע (שניות)</value></data>
   <data name="Panel_Advanced" xml:space="preserve"><value>מתקדם</value></data>
+  <data name="Panel_Credit" xml:space="preserve"><value>נבנה ונכתב ע"י משה מזרחי</value></data>
   <data name="Panel_GlassMode" xml:space="preserve"><value>אפקט זכוכית</value></data>
   <data name="Panel_Glass_Auto" xml:space="preserve"><value>מצויר (מומלץ, פינות עגולות)</value></data>
-  <data name="Panel_Glass_Blur" xml:space="preserve"><value>טשטוש של Windows (ניסיוני)</value></data>
-  <data name="Panel_Glass_Acrylic" xml:space="preserve"><value>Acrylic של Windows (ניסיוני)</value></data>
+  <data name="Panel_Glass_Blur" xml:space="preserve"><value>טשטוש מערכת (ניסיוני)</value></data>
+  <data name="Panel_Glass_Acrylic" xml:space="preserve"><value>אקריליק (ניסיוני)</value></data>
   <data name="Panel_GlassNote" xml:space="preserve"><value>שינוי אפקט הזכוכית יחול על בועות חדשות ואחרי הפעלה מחדש של התוכנה.</value></data>
   <data name="Panel_DesktopStrategy" xml:space="preserve"><value>מצב שולחן עבודה בלבד</value></data>
   <data name="Panel_Desktop_Owner" xml:space="preserve"><value>צמוד לשולחן העבודה (מומלץ)</value></data>

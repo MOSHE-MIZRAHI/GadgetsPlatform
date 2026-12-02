@@ -77,7 +77,16 @@ internal sealed class ControlPanelWindow : Window
         AddNav(nav, "themes", "", "Panel_NavThemes");
         AddNav(nav, "settings", "", "Panel_NavSettings");
         AddNav(nav, "about", "", "Panel_NavAbout");
-        side.Child = nav;
+        // בתחתית הסרגל: שם התוכנה, הגרסה והקרדיט
+        var sideDock = new DockPanel();
+        var credit = new StackPanel { Margin = new Thickness(6, 10, 6, 0) };
+        var appVer = Assembly.GetExecutingAssembly().GetName().Version;
+        credit.Children.Add(new TextBlock { Text = $"{Loc.Get("AppName")} {appVer?.Major}.{appVer?.Minor}.{appVer?.Build}", FontSize = 12.5, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        credit.Children.Add(new TextBlock { Text = Loc.Get("Panel_Credit"), FontSize = 11.5, Foreground = Subtle(), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+        DockPanel.SetDock(credit, Dock.Bottom);
+        sideDock.Children.Add(credit);
+        sideDock.Children.Add(nav);
+        side.Child = sideDock;
         root.Children.Add(side);
 
         var scroll = new ScrollViewer
@@ -679,7 +688,9 @@ internal sealed class ControlPanelWindow : Window
         var grid = new UniformGridLite(options.Length);
         foreach (var (value, key) in options)
         {
-            var rb = new RadioButton { Content = Loc.Get(key), GroupName = group, IsChecked = value == current, Margin = new Thickness(0, 0, 4, 0) };
+            // טקסט שנשבר לשורות במקום להיחתך, ותמיד בכיוון עברית
+            var text = new TextBlock { Text = Loc.Get(key), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, FlowDirection = FlowDirection.RightToLeft };
+            var rb = new RadioButton { Content = text, HorizontalContentAlignment = HorizontalAlignment.Center, GroupName = group, IsChecked = value == current, Margin = new Thickness(0, 0, 4, 0) };
             if (TryFindResource("BubblePill") is Style st) rb.Style = st;
             var v = value;
             rb.Checked += (_, _) => onChange(v);

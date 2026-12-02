@@ -78,12 +78,12 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
                 <StackPanel>
                     <Grid Margin="0,0,0,8">
-                        <!-- ב-RTL "Right" הוא הצד השמאלי במסך: הכותרת מימין, כפתור הסגירה משמאל -->
+                        <!-- ב-RTL "Left" הוא הצד הימני במסך: כפתור הסגירה בימין, והכותרת לידו -->
                         <TextBlock x:Name="SettingsTitle" FontSize="13" FontWeight="SemiBold"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="30,0,0,0" />
                         <Button Style="{StaticResource BubbleIconButton}" Content="✕"
                                 ToolTip="{loc:Loc Bubble_Close}"
-                                HorizontalAlignment="Right" Click="CloseSettings_Click" />
+                                HorizontalAlignment="Left" Click="CloseSettings_Click" />
                     </Grid>
 
                     <DockPanel Margin="0,2,0,0">

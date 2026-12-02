@@ -48,6 +48,7 @@ public partial class App : Application
 
         InstallCrashHandlers();
         Logger.Info("---- הפעלה ----");
+        Tray.StartupManager.FollowCurrentExe();
 
         _store = new SettingsStore();
         _store.Load();

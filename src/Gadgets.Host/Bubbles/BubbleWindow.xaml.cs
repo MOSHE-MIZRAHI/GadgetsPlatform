@@ -128,6 +128,11 @@ public partial class BubbleWindow : Window
 
         SourceInitialized += OnSourceInitialized;
         Loaded += (_, _) => LoadGadget();
+        // Esc סוגר את לוח ההגדרות. זה קלט מקומי של החלון בלבד: מגיע רק כשהבועה הזו בפוקוס, לא מתוכנות אחרות
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Escape && _settingsOpen) { CloseSettings(); e.Handled = true; }
+        };
         SizeChanged += (_, _) => UpdateRegion();
         DpiChanged += (_, _) => UpdateRegion();
 
@@ -196,8 +201,8 @@ public partial class BubbleWindow : Window
 
             case WM_MOUSEACTIVATE:
                 // לחיצה על בועה לא "גונבת" את הפוקוס מהאפליקציה הפעילה,
-                // אלא אם לוחצים על שדה טקסט או תוכן web שצריך מקלדת
-                if (!CursorIsOverTextInput())
+                // אלא אם לוחצים על שדה טקסט או תוכן web שצריך מקלדת, או שלוח ההגדרות פתוח (בשביל Esc)
+                if (!_settingsOpen && !CursorIsOverTextInput())
                 {
                     handled = true;
                     return new IntPtr(MA_NOACTIVATE);
@@ -758,6 +763,8 @@ public partial class BubbleWindow : Window
         ResizeGrip.Visibility = Visibility.Collapsed;
         GadgetHost.Visibility = Visibility.Hidden; // שהתוכן לא ייראה מבעד ללוח
         SettingsPanel.Visibility = Visibility.Visible;
+        // מקבלים פוקוס כדי ש-Esc יגיע לחלון הזה
+        Dispatcher.BeginInvoke(() => { if (_settingsOpen) { Activate(); SettingsPanel.Focus(); } }, DispatcherPriority.Input);
     }
 
     internal void CloseSettings()

@@ -63,7 +63,7 @@ public partial class BubbleWindow
         return GroupLayout switch
         {
             GroupLayouts.Column => (s.Max(W) + m, s.Sum(H) + seps + m),
-            GroupLayouts.Tabs => (Math.Max(s.Max(W), s.Count * 92) + m, s.Max(H) + TabStripHeight + m),
+            GroupLayouts.Tabs => (Math.Max(s.Max(W), s.Count * 100 + GearRoom) + m, s.Max(H) + TabStripHeight + m),
             GroupLayouts.Main => (W(s[0]) + SepSize + s.Skip(1).Max(W) * SmallScale + m,
                                   Math.Max(H(s[0]), s.Skip(1).Sum(H) * SmallScale + (s.Count - 2) * SepSize) + m),
             _ => (s.Sum(W) + seps + m, s.Max(H) + m),
@@ -92,6 +92,7 @@ public partial class BubbleWindow
     {
         if (_slots is null) return;
         foreach (var slot in _slots) Detach(slot.Root);
+        _relayoutTabs = null;
         GadgetHost.Content = GroupLayout switch
         {
             GroupLayouts.Column => BuildStack(vertical: true),
@@ -157,37 +158,76 @@ public partial class BubbleWindow
     }
 
     /// <summary>לשוניות: שורת כפתורים למעלה, ומתחת גאדג'ט אחד גלוי בכל רגע.</summary>
+    private const double GearRoom = 30;        // מקום לגלגל השיניים בצד ימין של שורת הלשוניות
+    private Action? _relayoutTabs;
+
+    /// <summary>
+    /// לשוניות: כשיש מקום, כל לשונית מציגה סמל ושם מלא. כשאין מקום, הלשונית הפעילה מציגה שם מלא
+    /// והאחרות רק סמל (השם מופיע בריחוף), כדי ששום שם לא ייחתך באמצע.
+    /// </summary>
     private DockPanel BuildTabs()
     {
         var dock = new DockPanel();
-        var strip = new UniformGrid { Rows = 1, Height = TabStripHeight - 6, Margin = new Thickness(0, 0, 0, 6) };
+        // ב-RTL, השוליים "השמאליים" הם הצד הימני במסך, שם יושב גלגל השיניים
+        var strip = new Grid { Height = TabStripHeight - 6, Margin = new Thickness(GearRoom, 0, 0, 6) };
         DockPanel.SetDock(strip, Dock.Top);
         dock.Children.Add(strip);
         var body = new Grid();
         dock.Children.Add(body);
 
         var active = Math.Clamp(State.ActiveIndex, 0, _slots!.Count - 1);
-        var tabs = new List<RadioButton>();
+        var labels = new List<TextBlock>();
+        var fullWidths = new List<double>();
+        var iconWidths = new List<double>();
         for (var i = 0; i < _slots.Count; i++)
         {
             var s = _slots[i];
+            strip.ColumnDefinitions.Add(new ColumnDefinition());
+            var label = new TextBlock { FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center };
             var tab = new RadioButton
             {
-                Content = new TextBlock { Text = $"{s.Icon} {s.Name}", TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 11.5 },
+                Content = label,
                 GroupName = "tabs_" + State.InstanceId,
                 IsChecked = i == active,
-                Margin = new Thickness(2, 0, 2, 0),
                 ToolTip = s.Name,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
             };
             if (TryFindResource("BubblePill") is Style st) tab.Style = st;
             var index = i;
             tab.Checked += (_, _) => SelectTab(index);
+            Grid.SetColumn(tab, i);
             strip.Children.Add(tab);
-            tabs.Add(tab);
+            labels.Add(label);
+            // רוחב טבעי של הטקסט + ריפוד הלשונית (6+6) + שוליים (2+2) + מרווח קטן
+            fullWidths.Add(TextWidth($"{s.Icon} {s.Name}") + 22);
+            iconWidths.Add(TextWidth(s.Icon) + 22);
             s.Root.Visibility = i == active ? Visibility.Visible : Visibility.Collapsed;
             body.Children.Add(s.Root);
         }
+
+        _relayoutTabs = () =>
+        {
+            var current = Math.Clamp(State.ActiveIndex, 0, _slots.Count - 1);
+            var full = strip.ActualWidth <= 0 || fullWidths.Sum() <= strip.ActualWidth;
+            for (var i = 0; i < _slots.Count; i++)
+            {
+                var wide = full || i == current;
+                labels[i].Text = wide ? $"{_slots[i].Icon} {_slots[i].Name}" : _slots[i].Icon;
+                strip.ColumnDefinitions[i].Width = full
+                    ? new GridLength(fullWidths[i], GridUnitType.Star)
+                    : wide ? new GridLength(1, GridUnitType.Star) : new GridLength(iconWidths[i]);
+            }
+        };
+        strip.SizeChanged += (_, _) => _relayoutTabs?.Invoke();
+        _relayoutTabs();
         return dock;
+    }
+
+    private double TextWidth(string text)
+    {
+        var tb = new TextBlock { Text = text, FontSize = 11.5, FontFamily = FontFamily };
+        tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        return tb.DesiredSize.Width;
     }
 
     private void SelectTab(int index)
@@ -196,6 +236,7 @@ public partial class BubbleWindow
         _mgr.Store.RequestSave();
         for (var i = 0; i < _slots!.Count; i++)
             _slots[i].Root.Visibility = i == index ? Visibility.Visible : Visibility.Collapsed;
+        _relayoutTabs?.Invoke();
     }
 
     /// <summary>ראשי וקטנים: הראשון גדול, האחרים מוקטנים בעמודה לצידו. לחיצה על קטן מעבירה אותו לראשי.</summary>

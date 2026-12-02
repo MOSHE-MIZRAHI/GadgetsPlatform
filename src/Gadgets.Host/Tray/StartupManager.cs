@@ -25,6 +25,27 @@ internal static class StartupManager
         }
     }
 
+    /// <summary>
+    /// שם הקובץ כולל את מספר הגרסה, ולכן אחרי עדכון הרשומה מצביעה על הקובץ הישן.
+    /// אם ההפעלה עם Windows הייתה פעילה, והקובץ הישן נמחק או נמצא באותה תיקייה, מעבירים אותה לקובץ הנוכחי.
+    /// </summary>
+    public static void FollowCurrentExe()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            if (key?.GetValue(ValueName) is not string v || ExePath.Length == 0) return;
+            var old = v.Trim().Trim('"');
+            if (string.Equals(old, ExePath, StringComparison.OrdinalIgnoreCase)) return;
+            var sameFolder = string.Equals(System.IO.Path.GetDirectoryName(old), System.IO.Path.GetDirectoryName(ExePath), StringComparison.OrdinalIgnoreCase);
+            if (sameFolder || !System.IO.File.Exists(old)) key.SetValue(ValueName, $"\"{ExePath}\"");
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("עדכון נתיב ההפעלה עם Windows נכשל", ex);
+        }
+    }
+
     public static void SetEnabled(bool enabled)
     {
         try
