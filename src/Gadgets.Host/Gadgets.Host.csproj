@@ -34,9 +34,9 @@
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <!-- ללא דחיסה: דחיסה הייתה מחייבת לפרוס את הספריות לזיכרון פרטי בכל הפעלה (יותר RAM).
-         הקובץ גדול יותר בדיסק, אבל ה-zip להורדה דוחס אותו. -->
-    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <!-- דחיסה בתוך ה-EXE (בחירת המשתמש, 0.12.4): כ-74MB במקום כ-174MB. המחיר: פתיחה מעט איטית יותר
+         ומעט יותר זיכרון, כי הספריות נפרסות לזיכרון בהפעלה. -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <PublishReadyToRun>true</PublishReadyToRun>
     <!-- בלי "composite": ספריות .NET כבר מגיעות מהודרות מראש; הידור composite שלהן מחדש ניפח את הקובץ בכ-60MB -->
     <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
