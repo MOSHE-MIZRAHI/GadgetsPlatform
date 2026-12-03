@@ -8,8 +8,6 @@ S = {
  "Tray_HideAll": "הסתרת כל הבועות",
  "Tray_ReloadPlugins": "טעינת תוספים מחדש",
  "Tray_OpenPluginsFolder": "פתיחת תיקיית התוספים",
- "Panel_DevKit": "📘 ערכת פיתוח תוספים",
- "Panel_DevKitMissing": "ערכת הפיתוח לא נמצאה בגרסה הזו. היא נמצאת גם בתיקייה PluginDevKit שבקובץ ההורדה",
  "Tray_RunAtStartup": "הפעלה עם עליית Windows",
  "Tray_HideOnFullscreen": "הסתרת בועות כשאפליקציה במסך מלא",
  "Tray_SnapToEdges": "הצמדה לקצוות ולבועות אחרות",

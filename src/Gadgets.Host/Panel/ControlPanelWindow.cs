@@ -192,7 +192,6 @@ internal sealed class ControlPanelWindow : Window
             _tray.ShowBalloon(Loc.Format("Tray_PluginsReloaded", _mgr.Catalog.All.Count, _mgr.Catalog.Errors.Count));
         }));
         tools.Children.Add(Button(Loc.Get("Tray_OpenPluginsFolder"), () => OpenPath(PluginCatalog.UserDirectory, isFolder: true)));
-        tools.Children.Add(Button(Loc.Get("Panel_DevKit"), OpenDevKit));
         tools.Children.Add(Button(Loc.Get("Panel_NewGroup"), () => { _groupBuilder = !_groupBuilder; Navigate("gadgets"); }, accent: _groupBuilder));
         if (_mgr.BubbleCount > 0)
             tools.Children.Add(ConfirmButton(Loc.Get("Panel_RemoveAll"), () => { _mgr.RemoveAllBubbles(); Navigate("gadgets"); }));
@@ -909,36 +908,6 @@ internal sealed class ControlPanelWindow : Window
     private sealed class UniformGridLite : System.Windows.Controls.Primitives.UniformGrid
     {
         public UniformGridLite(int columns) { Columns = columns; Rows = 1; }
-    }
-
-    /// <summary>
-    /// ערכת פיתוח התוספים מוטמעת ב-EXE: נפרסת לתיקייה לפי גרסה, ואז נפתחים המדריך והתיקייה.
-    /// כך מי שקיבל רק את התוכנה יכול לבנות תוספים בלי קוד המקור.
-    /// </summary>
-    private void OpenDevKit()
-    {
-        try
-        {
-            var v = typeof(ControlPanelWindow).Assembly.GetName().Version;
-            var ver = v is null ? "0" : $"{v.Major}.{v.Minor}.{v.Build}";
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GadgetsPlatform", $"PluginDevKit-v{ver}");
-            if (!Directory.Exists(dir) || !Directory.EnumerateFiles(dir).Any())
-            {
-                using var res = typeof(ControlPanelWindow).Assembly.GetManifestResourceStream("Gadgets.PluginDevKit.zip");
-                if (res is null) { _tray.ShowBalloon(Loc.Get("Panel_DevKitMissing")); return; }
-                Directory.CreateDirectory(dir);
-                using var zip = new System.IO.Compression.ZipArchive(res);
-                System.IO.Compression.ZipFileExtensions.ExtractToDirectory(zip, dir, overwriteFiles: true);
-            }
-            OpenPath(dir, isFolder: true);
-            var guide = Directory.EnumerateFiles(dir, "*.html").FirstOrDefault();
-            if (guide != null) OpenPath(guide, isFolder: false);
-        }
-        catch (Exception ex)
-        {
-            Logger.Warn("פתיחת ערכת הפיתוח נכשלה: " + ex.Message);
-            _tray.ShowBalloon(Loc.Get("Panel_DevKitMissing"));
-        }
     }
 
     private static void OpenPath(string path, bool isFolder)

@@ -9,22 +9,6 @@
 
 כל 38 הגאדג'טים המובנים בנויים באותו ממשק בדיוק.
 
-### ערכת הפיתוח
-
-את כל מה שצריך מקבלים יחד עם התוכנה, בלי קוד המקור שלה:
-
-- **בתוך קובץ ה-zip של ההורדה:** התיקייה `PluginDevKit`.
-- **מתוך התוכנה:** לוח הבקרה ← גאדג'טים ← **📘 ערכת פיתוח תוספים**. התיקייה נפרסת במחשב ונפתחת, יחד עם המדריך הזה.
-
-בערכה יש:
-
-```
-PluginDevKit\
-├─ Gadgets.Sdk.dll        הממשק שכל תוסף DLL מפנה אליו
-├─ templates\DotnetGadget  תבנית C# מוכנה לבנייה
-├─ templates\WebGadget     תבנית HTML מוכנה להעתקה
-└─ המדריך הזה (HTML ו-Markdown)
-```
 
 ---
 
@@ -102,8 +86,6 @@ templates/DotnetGadget/
 1. מעתיקים את התיקייה ומשנים שמות (`MyCompany.MyGadget`, `id`, `className`).
 2. `dotnet build -c Release`
 3. מעתיקים את תוכן `bin\Release\net8.0-windows10.0.19041.0\` לתיקיית התוספים (בלי `Gadgets.Sdk.dll`; הוא מגיע מהמארח).
-
-התבנית בערכה כבר מפנה ל-`Gadgets.Sdk.dll` שבשורש הערכה. אם מעבירים את תיקיית התבנית למקום אחר, מעדכנים את `HintPath` בקובץ ה-csproj. צריך [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) כדי לבנות.
 
 > **חובה:** ה-SDK צריך להיות מוגדר `Private=false` ו-`ExcludeAssets=runtime`. אם עותק של `Gadgets.Sdk.dll` יגיע עם התוסף, המארח לא יזהה את `IGadget` (שני עותקים של אותו טיפוס).
 
