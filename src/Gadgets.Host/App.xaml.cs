@@ -70,6 +70,7 @@ public partial class App : Application
         services.Add<ISystemInfoService>(new SystemInfoService());
 
         _manager = new BubbleManager(_store, catalog, services);
+        services.Add<IBubblesService>(new BubblesService(_manager));
         _tray = new TrayIcon(_manager, ExitApp);
 
         _messages = new MessageWindow();

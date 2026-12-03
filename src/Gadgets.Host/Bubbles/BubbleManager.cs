@@ -231,6 +231,17 @@ internal sealed class BubbleManager : IDisposable
 
     // ---------- הצגה והסתרה ----------
 
+    private string? _keepOnly;
+
+    /// <summary>מסתיר את כל הבועות חוץ מאחת (מצב מצגת/ריכוז), או מבטל (null).</summary>
+    public void HideOthers(string? keepInstanceId)
+    {
+        _keepOnly = keepInstanceId;
+        ApplyVisibility();
+    }
+
+    public bool OthersHidden => _keepOnly != null;
+
     public void ToggleAll()
     {
         if (_hiddenByUser) ShowAll(); else HideAll();
@@ -263,6 +274,7 @@ internal sealed class BubbleManager : IDisposable
     private bool ShouldHide(BubbleWindow b)
     {
         if (_hiddenByUser) return true;
+        if (_keepOnly != null && b.State.InstanceId != _keepOnly) return true;
         switch (b.State.ShowRule)
         {
             case "fullscreen": return !_fullscreen.IsFullscreen;
