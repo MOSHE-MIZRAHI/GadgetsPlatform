@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -35,16 +36,19 @@ public partial class App : Application
         CultureInfo.DefaultThreadCurrentUICulture = he;
         Thread.CurrentThread.CurrentUICulture = he;
 
-        // מופע יחיד: הפעלה שנייה רק מודיעה ויוצאת
+        // מופע יחיד: הפעלה שנייה מבקשת מהמופע הפועל לפתוח את לוח הבקרה, ויוצאת
         _singleInstance = new Mutex(true, @"Local\GadgetsPlatform.SingleInstance", out var isNew);
         if (!isNew)
         {
-            MessageBox.Show(Loc.Get("Error_AlreadyRunning"), Loc.Get("AppName"),
-                MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, MessageBoxOptions.RtlReading);
+            var m = Interop.MessageWindow.ShowPanelMessage;
+            if (m == 0 || !Interop.NativeMethods.PostMessage(new IntPtr(0xffff), m, IntPtr.Zero, IntPtr.Zero))
+                MessageBox.Show(Loc.Get("Error_AlreadyRunning"), Loc.Get("AppName"),
+                    MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, MessageBoxOptions.RtlReading);
             _singleInstance = null;
             Shutdown();
             return;
         }
+        var autoStart = e.Args.Any(a => string.Equals(a, Tray.StartupManager.AutoStartArg, StringComparison.OrdinalIgnoreCase));
 
         InstallCrashHandlers();
         Logger.Info("---- הפעלה ----");
@@ -70,6 +74,7 @@ public partial class App : Application
 
         _messages = new MessageWindow();
         _messages.ExplorerRestarted += () => _manager.OnExplorerRestarted();
+        _messages.ShowPanelRequested += () => _tray.ShowPanel();
         var hotkeys = new HotkeyService(_messages, _store, () => _manager.ToggleAll(), () => _tray.ShowPanel());
         hotkeys.RegisterAll();
 
@@ -84,6 +89,12 @@ public partial class App : Application
             _tray.ShowBalloon(Loc.Get("Tray_Running"));
             _tray.ShowPanel("gadgets", tour: !_store.Current.TourDone); // בהפעלה הראשונה: לוח הבקרה וסיור מהיר
         }
+        else if (!autoStart)
+        {
+            // פתיחה ידנית של ה-EXE (לא עם Windows): מציגים את לוח הבקרה במקום להתחיל רק במגש
+            _tray.ShowPanel("gadgets");
+        }
+        _tray.PromoteSoon();
 
         MemoryTrimmer.Start();
 

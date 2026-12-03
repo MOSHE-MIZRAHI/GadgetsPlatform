@@ -18,6 +18,12 @@ internal sealed class MessageWindow : IDisposable
     /// <summary>נקרא עם מזהה הקיצור שנלחץ.</summary>
     public event Action<int>? HotkeyPressed;
     public event Action? ExplorerRestarted;
+    /// <summary>הפעלה נוספת של ה-EXE ביקשה להציג את לוח הבקרה.</summary>
+    public event Action? ShowPanelRequested;
+
+    /// <summary>הודעה רשומה שמופע שני שולח לפני שהוא יוצא.</summary>
+    public static uint ShowPanelMessage => RegisterWindowMessage("GadgetsPlatform.ShowPanel");
+    private readonly uint _showPanelMsg = ShowPanelMessage;
 
     public MessageWindow()
     {
@@ -52,6 +58,11 @@ internal sealed class MessageWindow : IDisposable
         if (msg == WM_HOTKEY && _registered.Contains(wParam.ToInt32()))
         {
             HotkeyPressed?.Invoke(wParam.ToInt32());
+            handled = true;
+        }
+        else if (_showPanelMsg != 0 && msg == (int)_showPanelMsg)
+        {
+            ShowPanelRequested?.Invoke();
             handled = true;
         }
         else if (_taskbarCreatedMsg != 0 && msg == (int)_taskbarCreatedMsg)

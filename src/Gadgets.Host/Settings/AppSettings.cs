@@ -139,6 +139,9 @@ public sealed class AppSettings
     /// <summary>האם זו ההפעלה הראשונה (כדי לפתוח גאדג'ט דוגמה).</summary>
     public bool FirstRunDone { get; set; }
 
+    /// <summary>נתיב ה-EXE שהאייקון שלו כבר הוצג בשורת המשימות (Windows 11). כך מקדמים פעם אחת לכל גרסה, ולא דורסים בחירה של המשתמש.</summary>
+    public string? TrayPromotedFor { get; set; }
+
     /// <summary>כש"נא לא להפריע" (Focus Assist) של Windows פעיל, בועות "תמיד עליון" יורדות זמנית לשולחן העבודה.</summary>
     public bool FocusAssistDemote { get; set; } = true;
 

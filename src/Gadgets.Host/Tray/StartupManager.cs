@@ -14,6 +14,10 @@ internal static class StartupManager
 
     private static string ExePath => Environment.ProcessPath ?? "";
 
+    /// <summary>הפרמטר שהרשומה מעבירה, כדי שהפעלה עם Windows תתחיל במגש, והפעלה ידנית תפתח את לוח הבקרה.</summary>
+    public const string AutoStartArg = "--autostart";
+    private static string RunValue => $"\"{ExePath}\" {AutoStartArg}";
+
     public static bool IsEnabled
     {
         get
@@ -35,10 +39,16 @@ internal static class StartupManager
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
             if (key?.GetValue(ValueName) is not string v || ExePath.Length == 0) return;
-            var old = v.Trim().Trim('"');
-            if (string.Equals(old, ExePath, StringComparison.OrdinalIgnoreCase)) return;
+            // הערך: "נתיב" --autostart (בגרסאות ישנות בלי הפרמטר)
+            var t = v.Trim();
+            var old = t.StartsWith('"') && t.IndexOf('"', 1) > 0 ? t[1..t.IndexOf('"', 1)] : t;
+            if (string.Equals(old, ExePath, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!t.Contains(AutoStartArg)) key.SetValue(ValueName, RunValue);
+                return;
+            }
             var sameFolder = string.Equals(System.IO.Path.GetDirectoryName(old), System.IO.Path.GetDirectoryName(ExePath), StringComparison.OrdinalIgnoreCase);
-            if (sameFolder || !System.IO.File.Exists(old)) key.SetValue(ValueName, $"\"{ExePath}\"");
+            if (sameFolder || !System.IO.File.Exists(old)) key.SetValue(ValueName, RunValue);
         }
         catch (Exception ex)
         {
@@ -51,7 +61,7 @@ internal static class StartupManager
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (enabled) key.SetValue(ValueName, $"\"{ExePath}\"");
+            if (enabled) key.SetValue(ValueName, RunValue);
             else key.DeleteValue(ValueName, throwOnMissingValue: false);
         }
         catch (Exception ex)

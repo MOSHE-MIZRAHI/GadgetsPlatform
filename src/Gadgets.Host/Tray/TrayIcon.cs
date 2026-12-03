@@ -38,6 +38,52 @@ internal sealed class TrayIcon : IDisposable
         if (tour) _panel.StartTour();
     }
 
+    /// <summary>
+    /// Windows 11 מכניס אייקון חדש לתוך החץ של האייקונים המוסתרים. הבחירה נשמרת ב-
+    /// HKCU\Control Panel\NotifyIconSettings\&lt;מספר&gt; (ExecutablePath, IsPromoted), והרשומה נוצרת
+    /// כמה שניות אחרי שהאייקון מופיע. לכן מחכים, מוצאים את הרשומה של ה-EXE הנוכחי ומסמנים IsPromoted=1.
+    /// עושים זאת פעם אחת לכל נתיב EXE (שם הקובץ כולל את הגרסה), כדי לא לדרוס משתמש שהסתיר את האייקון.
+    /// ב-Windows 10 אין דרך נתמכת לעשות זאת, ושם המשתמש גורר את האייקון בעצמו.
+    /// </summary>
+    public void PromoteSoon()
+    {
+        if (Environment.OSVersion.Version.Build < 22000) return;
+        var exe = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exe) || string.Equals(_mgr.Settings.TrayPromotedFor, exe, StringComparison.OrdinalIgnoreCase)) return;
+        var attempts = 0;
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        timer.Tick += (_, _) =>
+        {
+            attempts++;
+            if (TryPromote(exe) || attempts >= 10)
+            {
+                timer.Stop();
+                if (attempts < 10) { _mgr.Settings.TrayPromotedFor = exe; _mgr.Store.RequestSave(); }
+            }
+        };
+        timer.Start();
+    }
+
+    private static bool TryPromote(string exe)
+    {
+        try
+        {
+            using var root = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\NotifyIconSettings");
+            if (root is null) return false;
+            foreach (var name in root.GetSubKeyNames())
+            {
+                using var k = root.OpenSubKey(name, writable: true);
+                if (k?.GetValue("ExecutablePath") is not string path) continue;
+                if (!string.Equals(Environment.ExpandEnvironmentVariables(path), exe, StringComparison.OrdinalIgnoreCase)) continue;
+                k.SetValue("IsPromoted", 1, Microsoft.Win32.RegistryValueKind.DWord);
+                Logger.Info("האייקון הוצב בשורת המשימות, ליד החץ");
+                return true;
+            }
+        }
+        catch (Exception ex) { Logger.Warn("הצבת האייקון בשורת המשימות נכשלה: " + ex.Message); }
+        return false;
+    }
+
     public TrayIcon(BubbleManager manager, Action exit)
     {
         _mgr = manager;
