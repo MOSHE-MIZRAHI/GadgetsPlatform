@@ -1,0 +1,464 @@
+<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden;background:#140B2E;width:1920px;height:1080px}
+#stage{position:fixed;inset:0;width:1920px;height:1080px;overflow:hidden;font-family:"Segoe UI","Noto Sans Hebrew","DejaVu Sans",Arial,sans-serif;color:#FFF6EE;
+background:linear-gradient(135deg,#140B2E,#2B0F45 50%,#3A1230)}
+#bg{position:absolute;inset:-300px;background:radial-gradient(800px 600px at 25% 30%,#FF5EA844,transparent),radial-gradient(900px 700px at 80% 75%,#FFB35E33,transparent),radial-gradient(600px 500px at 70% 15%,#5EE7FF22,transparent)}
+#grid{position:absolute;inset:0;background-image:linear-gradient(#FFFFFF08 1px,transparent 1px),linear-gradient(90deg,#FFFFFF08 1px,transparent 1px);background-size:80px 80px}
+.scene{position:absolute;inset:0;visibility:hidden}
+.c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.bub{position:absolute;border-radius:26px;background:linear-gradient(180deg,#FFFFFF2E,#FFFFFF10);border:1.5px solid #FFFFFF50;box-shadow:0 24px 60px #0008,inset 0 1px 0 #FFFFFF70;padding:18px;direction:rtl}
+.grad{background:linear-gradient(90deg,#FFB35E,#FF5EA8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.h{font-size:82px;font-weight:800;letter-spacing:-1px;line-height:1.05}
+.sub{font-size:36px;color:#E9D6EE;margin-top:14px}
+.cap{position:absolute;right:120px;top:120px;width:700px}
+.chip{display:inline-block;padding:10px 22px;border-radius:999px;background:#FFFFFF1E;border:1px solid #FFFFFF44;font-size:28px;margin:6px}
+.lbl{font-size:20px;color:#E9D6EE}.ic{font-size:44px;line-height:1}
+.tag{display:inline-block;padding:4px 14px;border-radius:999px;background:linear-gradient(90deg,#FFB35E,#FF5EA8);color:#2B0F45;font-weight:800;font-size:22px}
+.cell{position:absolute;border-radius:16px;background:#FFFFFF14;border:1px solid #FFFFFF2A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.row{display:flex;align-items:center;justify-content:space-between;background:#FFFFFF14;border-radius:16px;padding:18px 24px;margin:14px 0;font-size:32px}
+.tg{width:74px;height:40px;border-radius:20px;background:#FFFFFF30;position:relative}
+.tg i{position:absolute;top:5px;right:5px;width:30px;height:30px;border-radius:50%;background:#fff}
+.card{position:absolute;width:300px;height:118px;border-radius:18px;background:#FFFFFF14;border:1px solid #FFFFFF30;padding:16px 20px;display:flex;gap:16px;align-items:center}
+.card b{font-size:26px;display:block}.card span{font-size:18px;color:#E9D6EE}
+.mono{direction:ltr;font-family:"DejaVu Sans Mono",monospace}
+.code{position:absolute;border-radius:22px;background:#0E0820E8;border:1px solid #FFFFFF30;box-shadow:0 24px 60px #000a;padding:70px 34px 30px;font-family:"DejaVu Sans Mono",monospace;font-size:30px;line-height:1.55;direction:ltr;text-align:left;white-space:pre;color:#F3E9FF;overflow:hidden}
+.code:before{content:"";position:absolute;left:24px;top:24px;width:14px;height:14px;border-radius:50%;background:#FF5E7A;box-shadow:24px 0 #FFB35E,48px 0 #7CF29A}
+.fn{position:absolute;top:16px;right:28px;font-size:22px;color:#E9D6EE;font-family:"Segoe UI","DejaVu Sans",sans-serif}
+.kw{color:#FF8AD0}.st{color:#FFD08A}.ty{color:#7FE7FF}.cm{color:#9C8AB8}
+.plug{position:absolute;width:330px;height:200px}
+.ptag{position:absolute;top:-14px;left:18px;font-size:18px;padding:3px 12px}
+</style></head><body><div id="stage"><div id="bg"></div><div id="grid"></div>
+
+<div class="scene" id="s1">
+  <div class="c" id="r1" style="width:440px;height:440px;border-radius:50%;border:4px solid #FF5EA8"></div>
+  <div class="c" id="r2" style="width:440px;height:440px;border-radius:50%;border:4px solid #FFB35E"></div>
+  <img class="c" id="logo1" src="logo.svg" style="width:330px;height:330px;filter:drop-shadow(0 20px 60px #000a)">
+</div>
+
+<div class="scene" id="s2"><div class="c" style="text-align:center;width:1700px">
+  <div id="v2" style="margin-bottom:26px"><span class="tag" style="font-size:34px;padding:8px 26px">גרסה 0.14</span></div>
+  <div id="t2" style="font-size:140px;font-weight:800;letter-spacing:-3px">גאדג'טים <span class="grad">לווינדוס</span></div>
+  <div id="u2" class="sub" style="font-size:50px">66 גאדג'טים. בועות. צורות. תוספים.</div>
+</div></div>
+
+<div class="scene" id="d3">
+  <div class="cap"><div class="h">בועות <span class="grad">זכוכית</span></div><div class="sub">שקופות במנוחה, מתעוררות בריחוף.<br>בלי חלונות קופצים, בלי לגנוב פוקוס</div></div>
+  <div id="desk3" style="position:absolute;left:110px;top:150px;width:1060px;height:780px;border-radius:28px;border:2px solid #FFFFFF30;background:linear-gradient(160deg,#3B1B5E88,#11203F88);overflow:hidden">
+    <div class="bub b3" style="left:50px;top:50px;width:300px;height:190px;text-align:center"><div class="mono" style="font-size:70px;font-weight:700;margin-top:18px" id="clk3">18:42</div><div class="lbl">יום חמישי · ג׳ בכסלו</div></div>
+    <div class="bub b3" style="left:390px;top:50px;width:270px;height:270px;text-align:center"><svg width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="80" fill="none" stroke="#ffffff25" stroke-width="16"/><circle id="ring3" cx="100" cy="100" r="80" fill="none" stroke="#5EE7FF" stroke-width="16" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="120 503"/><text id="cpu3" x="100" y="112" fill="#fff" font-size="40" font-weight="700" text-anchor="middle">23%</text></svg><div class="lbl" style="margin-top:-6px">מעבד</div></div>
+    <div class="bub b3" style="left:700px;top:50px;width:310px;height:190px"><div style="font-size:60px">🌤️</div><div style="font-size:44px;font-weight:800" class="mono">24°</div><div class="lbl">תל אביב · שמשי</div></div>
+    <div class="bub b3" style="left:50px;top:300px;width:420px;height:170px"><div style="font-size:26px;font-weight:700">🎵 Blinding Lights</div><div class="lbl">The Weeknd · Spotify</div><div style="height:8px;border-radius:4px;background:#ffffff25;margin-top:20px"><div id="prog3" style="height:8px;border-radius:4px;width:30%;background:linear-gradient(90deg,#FFB35E,#FF5EA8)"></div></div><div class="rv3" style="margin-top:14px;font-size:30px;text-align:center;letter-spacing:30px">⏮ ⏯ ⏭</div></div>
+    <div class="bub b3" style="left:520px;top:370px;width:240px;height:170px;text-align:center"><div style="font-size:54px">🔋</div><div style="font-size:40px;font-weight:800" class="mono">87%</div></div>
+    <div class="bub b3" style="left:800px;top:290px;width:220px;height:250px;text-align:center"><div style="font-size:24px;font-weight:700">📶 רשת</div><div class="mono" style="font-size:34px;margin-top:22px;color:#7CF29A" id="dn3">↓ 12.4</div><div class="mono" style="font-size:34px;color:#FFB35E">↑ 1.8</div><div class="lbl">MB/s</div></div>
+    <div class="bub b3" style="left:50px;top:520px;width:430px;height:210px"><div style="font-size:26px;font-weight:700">📋 היסטוריית לוח</div><div class="lbl" style="font-size:22px;margin-top:12px">📌 כתובת למשלוח</div><div class="lbl" style="font-size:22px;margin-top:6px">https://claude.ai</div><div class="lbl" style="font-size:22px;margin-top:6px">050-1234567</div></div>
+    <div class="bub b3" style="left:520px;top:580px;width:490px;height:150px;text-align:center"><div style="font-size:26px;font-weight:700">⏳ ספירה לאחור</div><div style="font-size:46px;font-weight:800;margin-top:8px"><span class="grad">12</span> ימים לחופש</div></div>
+    <div id="cur3" style="position:absolute;font-size:46px;filter:drop-shadow(0 4px 8px #000a)">➤</div>
+  </div>
+</div>
+
+<div class="scene" id="n4">
+  <div class="c" style="top:110px;font-size:84px;font-weight:800;white-space:nowrap"><span id="n66" class="grad mono" style="font-family:inherit">39</span> גאדג'טים</div>
+  <div class="c" style="top:200px;white-space:nowrap"><span class="tag" style="font-size:34px;padding:6px 26px" id="new27">+27 חדשים בגרסה 0.14</span></div>
+  <div id="wall4" style="position:absolute;inset:0"></div>
+</div>
+
+<div class="scene" id="a5">
+  <div class="cap"><div class="h">התרעות <span class="grad">פיקוד העורף</span></div><div class="sub">לאזור שבוחרים, עם צליל<br>וחלון בולט על כל המסך</div></div>
+  <div id="ring5a" class="c" style="left:560px;top:540px;width:520px;height:520px;border-radius:50%;border:6px solid #FF4D4D"></div>
+  <div id="ring5b" class="c" style="left:560px;top:540px;width:520px;height:520px;border-radius:50%;border:6px solid #FF4D4D"></div>
+  <div id="bub5" class="bub" style="left:300px;top:380px;width:520px;height:320px;text-align:center">
+    <div id="ic5" style="font-size:90px">🛡</div><div id="ti5" style="font-size:44px;font-weight:800">אין התרעות</div><div id="su5" class="lbl" style="font-size:26px;margin-top:10px">מאזין ל: תל אביב, רמת גן</div>
+  </div>
+</div>
+
+<div class="scene" id="h6">
+  <div class="c" style="top:110px;font-size:66px;font-weight:800;white-space:nowrap">לוח <span class="grad">עברי</span> · שעון עולמי · תזכורות</div>
+  <div class="bub" id="cal6" style="left:150px;top:220px;width:620px;height:640px">
+    <div style="display:flex;justify-content:space-between;font-size:34px;font-weight:800"><span>כסלו תשפ״ז</span><span class="lbl" style="font-size:24px">Dec 2026</span></div>
+    <div id="grid6" style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:20px"></div>
+    <div id="hol6" style="margin-top:18px;font-size:26px">🕎 חנוכה · כ״ה בכסלו</div>
+  </div>
+  <div class="bub" id="wc6" style="left:830px;top:220px;width:520px;height:460px"><div style="font-size:30px;font-weight:700">🌍 שעון עולמי</div><div id="wcl6" style="margin-top:14px"></div></div>
+  <div class="bub" id="rm6" style="left:1400px;top:560px;width:400px;height:200px;background:linear-gradient(180deg,#FFB35E55,#FF5EA833)"><div style="font-size:28px;font-weight:800">🔔 תזכורת</div><div style="font-size:30px;margin-top:14px">לצאת לאסוף את הילדים</div><div class="lbl" style="margin-top:10px">סגירה · עוד 5 דקות</div></div>
+</div>
+
+<div class="scene" id="w7">
+  <div class="c" style="top:110px;font-size:66px;font-weight:800;white-space:nowrap">Wi-Fi ב-<span class="grad">QR</span> · בדיקת מהירות</div>
+  <div class="bub" id="wf7" style="left:220px;top:230px;width:640px;height:680px;text-align:center">
+    <div style="display:flex;align-items:flex-end;justify-content:center;gap:24px"><div id="bars7" style="display:flex;gap:6px;align-items:flex-end;direction:ltr"></div><div style="text-align:right"><div style="font-size:40px;font-weight:800">Home_5G</div><div class="lbl" style="font-size:24px">קליטה 92% · 866 Mbps</div></div></div>
+    <div id="qr7" style="margin:30px auto 0;width:360px;height:360px;background:#fff;border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(25,1fr)"></div>
+    <div class="lbl" style="font-size:24px;margin-top:16px">אורחים סורקים ומתחברים</div>
+  </div>
+  <div class="bub" id="sp7" style="left:1000px;top:330px;width:740px;height:420px">
+    <div style="font-size:32px;font-weight:700">🚀 בדיקת מהירות</div>
+    <div style="display:flex;justify-content:space-around;margin-top:40px;text-align:center">
+      <div><div class="lbl" style="font-size:26px">⬇ הורדה</div><div id="spd7" class="mono" style="font-size:84px;font-weight:800;color:#7CF29A">0</div></div>
+      <div><div class="lbl" style="font-size:26px">⬆ העלאה</div><div id="spu7" class="mono" style="font-size:84px;font-weight:800;color:#FFB35E">0</div></div>
+      <div><div class="lbl" style="font-size:26px">⏱ פינג</div><div id="spp7" class="mono" style="font-size:84px;font-weight:800">—</div></div>
+    </div>
+    <div class="lbl" style="text-align:center;font-size:24px;margin-top:20px">Mbps</div>
+  </div>
+</div>
+
+<div class="scene" id="g8">
+  <div class="c" style="top:110px;font-size:66px;font-weight:800;white-space:nowrap">פינג <span class="grad">למשחקים</span> · שוק ההון</div>
+  <div class="bub" style="left:160px;top:240px;width:820px;height:560px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div id="pnow8" class="mono" style="font-size:72px;font-weight:800">18 ms</div><div class="lbl" style="font-size:24px">📈 8.8.8.8 · איבוד 0%</div></div>
+    <svg width="770" height="380" viewBox="0 0 770 380" style="margin-top:10px"><line x1="0" y1="379" x2="770" y2="379" stroke="#ffffff30"/><polyline id="pl8" fill="none" stroke="#5EE7FF" stroke-width="5" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="bub" id="mk8" style="left:1040px;top:240px;width:720px;height:560px"><div style="font-size:32px;font-weight:700">💹 שוק ההון</div><div id="mkl8" style="margin-top:16px"></div></div>
+</div>
+
+<div class="scene" id="L9">
+  <div class="cap"><div class="h">סידור <span class="grad">חלונות</span></div><div class="sub">חצי, רבע, שליש,<br>או הכל ברשת בלחיצה אחת</div><div id="chips9" style="margin-top:30px"></div></div>
+  <div id="scr9" style="position:absolute;left:110px;top:170px;width:1100px;height:700px;border-radius:24px;border:3px solid #FFFFFF40;background:#00000035;overflow:hidden"></div>
+</div>
+
+<div class="scene" id="pr10">
+  <div class="cap"><div class="h">מצב <span class="grad">מצגת</span></div><div class="sub">לחיצה אחת לפני שיתוף מסך:<br>מסתיר בועות ואייקונים, משתיק,<br>והמסך לא נכבה</div></div>
+  <div id="scr10" style="position:absolute;left:110px;top:170px;width:1100px;height:700px;border-radius:24px;border:3px solid #FFFFFF40;background:linear-gradient(160deg,#3B1B5E88,#11203F88);overflow:hidden">
+    <div id="icons10" style="position:absolute;left:24px;top:24px;display:grid;gap:22px"></div>
+    <div class="bub o10" style="left:700px;top:40px;width:340px;height:170px;text-align:center"><div class="mono" style="font-size:60px;font-weight:700;margin-top:14px">18:42</div></div>
+    <div class="bub o10" style="left:700px;top:240px;width:340px;height:150px;text-align:center"><div style="font-size:30px;margin-top:20px">💻 23% · 🧠 41%</div></div>
+    <div class="bub o10" style="left:260px;top:420px;width:400px;height:150px;text-align:center"><div style="font-size:30px;margin-top:20px">🎵 Blinding Lights</div></div>
+    <div class="bub" id="pb10" style="left:740px;top:460px;width:300px;height:190px;text-align:center"><div id="pi10" style="font-size:66px">🖥</div><div id="pt10" style="font-size:28px;font-weight:800">הפעלת מצב מצגת</div><div id="pd10" class="lbl" style="font-size:20px;margin-top:6px"></div></div>
+    <div id="cur10" style="position:absolute;font-size:46px;filter:drop-shadow(0 4px 8px #000a)">➤</div>
+  </div>
+</div>
+
+<div class="scene" id="sh">
+  <div class="c" style="top:110px;font-size:80px;font-weight:800;white-space:nowrap">בועה משולבת: <span class="grad">5 צורות</span></div>
+  <div class="c" style="top:200px;font-size:36px;color:#E9D6EE;white-space:nowrap">עד 12 גאדג'טים בבועה אחת. בוחרים צורה, והכל מסתדר לבד</div>
+  <div id="shc" class="bub" style="left:460px;top:290px;width:1000px;height:620px;padding:0"></div>
+  <div id="shl" class="c" style="top:985px;white-space:nowrap"></div>
+</div>
+
+<div class="scene" id="th">
+  <div class="cap"><div class="h">7 ערכות <span class="grad">צבע</span></div><div class="sub">גודל, שקיפות ושכבה<br>לכל בועה בנפרד</div><div id="thc" style="margin-top:26px;width:720px"></div></div>
+  <div id="thb" class="bub" style="left:300px;top:300px;width:560px;height:360px;text-align:center;transform-origin:50% 50%">
+    <div class="mono" style="font-size:110px;font-weight:700;margin-top:40px">18:42</div><div style="font-size:30px;opacity:.8">יום חמישי · ג׳ בכסלו</div>
+  </div>
+  <div style="position:absolute;left:300px;top:840px;width:560px"><div class="lbl" style="font-size:24px;margin-bottom:10px">שקיפות במנוחה</div><div style="height:10px;border-radius:5px;background:#ffffff25;position:relative"><div id="ths" style="position:absolute;top:-11px;width:32px;height:32px;border-radius:50%;background:#fff"></div></div></div>
+</div>
+
+<div class="scene" id="s6">
+  <div class="cap" style="right:auto;left:140px;text-align:left;direction:rtl"><div class="h">עגינה <span class="grad">לקצה</span></div><div class="sub">הבועה מתחבאת בצד,<br>ומציצה כשמתקרבים</div></div>
+  <div id="scr6" style="position:absolute;right:140px;top:190px;width:1000px;height:640px;border-radius:24px;border:3px solid #FFFFFF40;background:#00000035;overflow:hidden">
+    <div id="b6" class="bub" style="width:300px;height:190px;top:220px;text-align:center"><div class="mono" style="font-size:66px;font-weight:700;margin-top:24px">18:42</div><div class="lbl">יום רביעי</div></div>
+    <div id="cur6" style="position:absolute;font-size:44px">➤</div>
+  </div>
+</div>
+
+<div class="scene" id="s7">
+  <div class="c" style="width:1100px;top:540px">
+    <div class="h" style="text-align:center;margin-bottom:30px">חוקים <span class="grad">חכמים</span></div>
+    <div class="row r7"><span>🎬 להציג רק במסך מלא</span><div class="tg"><i></i></div></div>
+    <div class="row r7"><span>🎵 להציג כשמתנגנת מדיה</span><div class="tg"><i></i></div></div>
+    <div class="row r7"><span>🌙 לפנות מקום כש"נא לא להפריע" פעיל</span><div class="tg"><i></i></div></div>
+    <div class="row r7"><span>🔋 לקפוץ למעלה כשהסוללה חלשה</span><div class="tg"><i></i></div></div>
+  </div>
+</div>
+
+<div class="scene" id="s5">
+  <div class="cap"><div class="h"><span class="grad">פרופילים</span></div><div class="sub">כל הסידור של שולחן העבודה,<br>מתחלף בלחיצה אחת</div></div>
+  <div id="tabs5" style="position:absolute;left:150px;top:150px;display:flex;gap:14px"></div>
+  <div id="desk5" style="position:absolute;left:150px;top:250px;width:940px;height:600px;border-radius:26px;border:2px solid #FFFFFF30;background:#00000030"></div>
+</div>
+
+<div class="scene" id="pT">
+  <div class="c" style="text-align:center;width:1700px">
+    <div id="pt1" style="font-size:40px;color:#E9D6EE;letter-spacing:6px">והכי חשוב</div>
+    <div id="pt2" style="font-size:150px;font-weight:800;letter-spacing:-3px;margin-top:10px">פתוחה <span class="grad">לתוספים</span></div>
+    <div id="pt3" class="sub" style="font-size:46px">כל אחד יכול לבנות גאדג'ט משלו</div>
+    <div id="pt4" style="margin-top:34px"><span class="chip" style="font-size:34px">C# + WPF</span><span class="chip" style="font-size:34px">HTML + JavaScript</span></div>
+  </div>
+</div>
+
+<div class="scene" id="pC">
+  <div class="cap"><div class="h">כותבים <span class="grad">5 שורות</span></div><div class="sub">ב-C#, עם ערכת כלים מוכנה:<br>תוויות, טבעות, כפתורים והגדרות</div></div>
+  <div class="code" id="codeC" style="left:70px;top:200px;width:1000px;height:400px;font-size:27px"><div class="fn">Countdown.cs</div><span id="ccT"></span><span class="car">▍</span></div>
+  <div class="bub" id="bubC" style="left:330px;top:680px;width:420px;height:230px;text-align:center"><div style="font-size:30px;font-weight:700">⏳ ספירה לאחור</div><div id="cdN" class="mono" style="font-size:84px;font-weight:800;margin-top:10px" >3</div><div class="lbl">ימים לחופש 🏖️</div></div>
+</div>
+
+<div class="scene" id="pH">
+  <div class="cap"><div class="h">או ב-<span class="grad">HTML</span></div><div class="sub">עיצוב חופשי לגמרי,<br>עם CSS ו-JavaScript רגילים</div></div>
+  <div class="code" id="codeH" style="left:90px;top:170px;width:880px;height:470px"><div class="fn">index.html</div><span id="chT"></span><span class="car">▍</span></div>
+  <div class="bub" id="bubH" style="left:250px;top:690px;width:560px;height:250px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:30px;font-weight:700">📊 מבקרים באתר</div><div class="mono" id="pxH" style="font-size:40px;font-weight:800;color:#7CF29A">1,874</div></div>
+    <svg width="520" height="150" viewBox="0 0 520 150"><polyline id="plH" fill="none" stroke="#7CF29A" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  </div>
+</div>
+
+<div class="scene" id="pM">
+  <div class="cap"><div class="h">שקוף <span class="grad">ובטוח</span></div><div class="sub">כל תוסף מצהיר מה הוא צריך,<br>ואתם רואים את זה לפני ההתקנה</div></div>
+  <div class="code" style="left:90px;top:200px;width:820px;height:440px"><div class="fn">gadget.json</div><span id="cmT"></span></div>
+  <div id="permM" class="bub" style="left:220px;top:680px;width:560px;height:200px">
+    <div style="font-size:28px;font-weight:700">ההרשאות של "מבקרים באתר"</div>
+    <div style="margin-top:20px"><span class="chip pm">🌐 גישה לרשת</span><span class="chip pm">📋 לוח העתקה</span></div>
+  </div>
+</div>
+
+<div class="scene" id="s9">
+  <div class="cap"><div class="h">תוסף? <span class="grad">גוררים</span></div><div class="sub">משחררים קובץ ZIP על לוח הבקרה,<br>והגאדג'ט מותקן</div></div>
+  <div id="drop9" style="position:absolute;left:170px;top:300px;width:820px;height:480px;border-radius:28px;border:4px dashed #FFFFFF55;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px">
+    <div id="dt9" style="font-size:40px;color:#E9D6EE">שחררו כאן</div>
+    <div id="ok9" style="font-size:52px;font-weight:800;opacity:0">✓ התוסף הותקן</div>
+  </div>
+  <div id="zip9" style="position:absolute;width:190px;height:220px;border-radius:20px;background:linear-gradient(160deg,#FFB35E,#FF5EA8);box-shadow:0 20px 50px #000a;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#2B0F45;font-weight:800"><div style="font-size:80px">🗜️</div><div class="mono" style="font-size:24px">site-stats.zip</div></div>
+</div>
+
+<div class="scene" id="pG">
+  <div class="c" style="top:110px;font-size:70px;font-weight:800;white-space:nowrap">מה <span class="grad">תבנו</span> אתם?</div>
+  <div id="gal"></div>
+</div>
+
+<div class="scene" id="pS">
+  <div class="c" style="top:150px;text-align:center;width:1600px"><div class="h">תוסף נתקע? <span class="grad">השאר ממשיכים</span></div><div class="sub">כל תוסף רץ בבועה משלו, והתוכנה לא קורסת</div></div>
+  <div class="bub" style="left:230px;top:420px;width:420px;height:260px;text-align:center"><div class="lbl" style="font-size:26px">🕒 שעון</div><div id="sA" class="mono" style="font-size:86px;font-weight:800;margin-top:20px">18:42</div></div>
+  <div class="bub" id="sB" style="left:750px;top:420px;width:420px;height:260px;text-align:center"><div class="lbl" style="font-size:26px">🧪 תוסף ניסיוני</div><div id="sBt" style="font-size:40px;font-weight:800;margin-top:44px"></div><div id="sBr" class="chip" style="font-size:24px;margin-top:16px">הפעלה מחדש</div></div>
+  <div class="bub" style="left:1270px;top:420px;width:420px;height:260px;text-align:center"><div class="lbl" style="font-size:26px">💻 מעבד</div><div id="sC" class="mono" style="font-size:86px;font-weight:800;margin-top:20px">23%</div></div>
+</div>
+
+<div class="scene" id="s12">
+  <div id="fl"></div>
+  <div class="c" style="text-align:center;width:1700px;top:520px">
+    <img id="logo12" src="logo.svg" style="width:230px;height:230px;filter:drop-shadow(0 16px 50px #000a)">
+    <div id="t12" style="font-size:110px;font-weight:800;letter-spacing:-2px;margin-top:10px">גאדג'טים <span class="grad">לווינדוס</span></div>
+    <div id="p12" class="sub" style="font-size:42px">66 גאדג'טים · 5 צורות · אינסוף תוספים · חסכונית במיוחד</div>
+    <div id="cr12" style="font-size:30px;color:#E9D6EE;margin-top:34px">גרסה 0.14.1 · חינם · נכתב ונבנה ע"י משה מזרחי</div>
+  </div>
+</div>
+</div>
+
+<script>
+const B=60/116, BAR=4*B;
+const $=id=>document.getElementById(id), $$=s=>[...document.querySelectorAll(s)];
+const cl=x=>Math.max(0,Math.min(1,x)), p=(t,a,d)=>cl((t-a)/d);
+const outC=x=>1-Math.pow(1-x,3), outB=x=>{const c1=1.4,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)}, ss=x=>x*x*(3-2*x);
+const lerp=(a,b,f)=>a+(b-a)*f;
+// סצנות: [מזהה, תיבת התחלה, תיבת סיום, סוג כניסה]
+const S=[['s1',0,1,'fade'],['s2',1,2,'zoom'],['d3',2,4,'wipe'],['n4',4,6,'zoom'],['a5',6,7,'slide'],['h6',7,8,'wipe'],['w7',8,9,'slide'],['g8',9,10,'zoom'],['L9',10,11,'wipe'],['pr10',11,12,'slide'],
+         ['sh',12,15,'zoom'],['th',15,16,'wipe'],['s6',16,17,'slide'],['s7',17,18,'zoom'],['s5',18,19,'wipe'],['pT',19,20,'zoom'],['pC',20,22,'slide'],['pH',22,24,'wipe'],['pM',24,25,'slide'],['s9',25,26,'zoom'],['pG',26,27,'wipe'],['pS',27,28,'slide'],['s12',28,99,'zoom']];
+const XF=0.45;
+function enter(el,type,e,x){
+  let tr='',op=1,clip='none';
+  if(type==='fade'){op=e}
+  else if(type==='zoom'){tr=`scale(${1.18-0.18*outC(e)})`;op=e}
+  else if(type==='slide'){tr=`translateX(${(1-outC(e))*-260}px)`;op=e}
+  else if(type==='wipe'){const r=outC(e)*130;clip=e<1?`circle(${r}% at 50% 55%)`:'none';op=cl(e*3)}
+  op*=1-x; tr+=` scale(${1-0.05*x})`;
+  el.style.opacity=op; el.style.transform=tr; el.style.clipPath=clip; el.style.visibility=op>0.001?'visible':'hidden';
+}
+const mk=(tag,cls,css,html)=>{const d=document.createElement(tag);if(cls)d.className=cls;if(css)d.style.cssText=css;if(html!=null)d.innerHTML=html;return d;};
+
+// --- בניית תוכן ---
+// 27 החדשים, לפי קטגוריות
+const CATC={'מ':'#5EE7FF','ש':'#FF8AD0','ת':'#FFB35E','פ':'#7CF29A','ר':'#B79CFF'};
+const NEW=[['🚨','פיקוד העורף','ר'],['📅','לוח עברי','פ'],['🌍','שעון עולמי','פ'],['⏲','טיימר','פ'],['⏳','ספירה לאחור','פ'],['🔔','תזכורות','פ'],['🔳','יוצר QR','פ'],['🔐','סיסמאות','פ'],['🧼','הדבקה נקייה','פ'],
+  ['🔤','כלי טקסט','פ'],['⬇','הורדות','פ'],['📶','Wi-Fi','ר'],['🚀','בדיקת מהירות','ר'],['📈','ניטור פינג','ר'],['💹','שוק ההון','ר'],['🌓','כהה/בהיר','ת'],['🪟','סידור חלונות','ת'],['🎯','מצב ריכוז','ת'],
+  ['🎤','מצב מצגת','ת'],['⬛','מסך שחור','ת'],['🗑','סל מחזור','מ'],['🔥','תהליכים','מ'],['⏱','זמן פעילות','מ'],['🔠','מקשי נעילה','מ'],['🔌','התקני USB','מ'],['🌙','כיבוי מתוזמן','מ'],['🎧','התקני שמע','ש']];
+NEW.forEach(([i,n,c],k)=>{const col=k%9,r=Math.floor(k/9);
+  $('wall4').appendChild(mk('div','bub t4',`left:${100+col*193}px;top:${290+r*235}px;width:178px;height:212px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-color:${CATC[c]}99`,
+  `<div style="font-size:64px;line-height:1">${i}</div><div style="font-size:23px;font-weight:700;text-align:center">${n}</div><div style="width:40px;height:5px;border-radius:3px;background:${CATC[c]}"></div>`));});
+// לוח שנה: כסלו, היום ג׳, חנוכה כ״ה
+const HD=['א','ב','ג','ד','ה','ו','ז','ח','ט','י','יא','יב','יג','יד','טו','טז','יז','יח','יט','כ','כא','כב','כג','כד','כה','כו','כז','כח','כט','ל'];
+['א','ב','ג','ד','ה','ו','ש'].forEach(d=>$('grid6').appendChild(mk('div','','text-align:center;font-size:22px;color:#E9D6EE',d)));
+for(let i=0;i<2;i++)$('grid6').appendChild(mk('div','',''));
+HD.forEach((d,i)=>$('grid6').appendChild(mk('div','d6',`text-align:center;font-size:25px;padding:8px 0;border-radius:12px;${i>=24&&i<=29?'color:#FFD08A;font-weight:800':''}`,d)));
+const WC=[['ירושלים',0,'☀'],['ניו יורק',-7,'🌙'],['לונדון',-2,'☀'],['טוקיו',7,'🌙']];
+WC.forEach(([n,o,i])=>$('wcl6').appendChild(mk('div','w6','display:flex;justify-content:space-between;align-items:center;background:#FFFFFF14;border-radius:16px;padding:14px 22px;margin:10px 0;font-size:30px',`<span>${i} ${n}</span><span class="mono" style="font-size:40px;font-weight:700" data-o="${o}">--:--</span>`)));
+for(let i=0;i<4;i++)$('bars7').appendChild(mk('div','',`width:16px;height:${20+i*16}px;border-radius:4px;background:#ffffff30`));
+// QR מדומה: 25x25 עם שלושה ריבועי כיוון
+const QR=[];for(let y=0;y<25;y++)for(let x=0;x<25;x++){const fin=(a,b)=>x>=a&&x<a+7&&y>=b&&y<b+7; let on;
+  const f=[[0,0],[18,0],[0,18]].find(([a,b])=>fin(a,b)); if(f){const dx=x-f[0],dy=y-f[1]; on=dx==0||dy==0||dx==6||dy==6||(dx>=2&&dx<=4&&dy>=2&&dy<=4);} else on=((x*73+y*151+x*y*7)%11)<5;
+  const c=mk('div','',`background:${on?'#111':'transparent'}`); QR.push([c,(x+y)/48]); $('qr7').appendChild(c);}
+const MK=[['דולר/שקל','3.68',0.21],['ת״א 125','2,431',1.12],['S&P 500','6,812',-0.34],['ביטקוין','98,450',2.85],['זהב','2,940',0.47]];
+MK.forEach(([n,v,c])=>$('mkl8').appendChild(mk('div','m8','display:flex;justify-content:space-between;align-items:center;background:#FFFFFF14;border-radius:16px;padding:14px 22px;margin:10px 0;font-size:30px',`<span>${n}</span><span><span class="mono" style="font-weight:800;margin-left:24px">${v}</span><span class="mono" style="color:${c>=0?'#7CF29A':'#FF6B6B'};font-size:26px">${c>=0?'▲':'▼'} ${Math.abs(c).toFixed(2)}%</span></span>`)));
+// סידור חלונות
+const WN=[['🌐 דפדפן','#5E8BFF'],['📝 מסמך','#7CF29A'],['💬 צ׳אט','#FF8AD0'],['📊 גיליון','#FFB35E']];
+WN.forEach(([n,c])=>$('scr9').appendChild(mk('div','win9',`position:absolute;border-radius:14px;background:#1A1230EE;border:2px solid ${c};box-shadow:0 14px 40px #0008;overflow:hidden`,`<div style="height:42px;background:${c}55;font-size:22px;padding:6px 14px">${n}</div>`)));
+['◧ חצי','◰ רבע','⅓ שליש','▦ הכל'].forEach(n=>$('chips9').appendChild(mk('span','chip c9','font-size:28px',n)));
+const LW=[ // לכל שלב: 4 מלבנים בשברים של המסך
+  [[.05,.08,.5,.55],[.4,.3,.5,.55],[.15,.4,.45,.5],[.5,.12,.45,.5]],
+  [[0,0,.5,1],[.5,0,.5,1],[.15,.4,.45,.5],[.5,.12,.45,.5]],
+  [[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5],[.5,.5,.5,.5]],
+  [[0,0,1/3,1],[1/3,0,1/3,1],[2/3,0,1/3,.5],[2/3,.5,1/3,.5]]];
+// מצב מצגת
+['📁','🗂','🧾','🎮','🖼','📄'].forEach(e=>$('icons10').appendChild(mk('div','ic10','font-size:56px;width:80px;text-align:center',e)));
+// צורות
+const SHG=[['🕒','שעון','18:42'],['💻','מעבד','23%'],['🌤️','מזג אוויר','24°'],['🎵','מדיה','▶ שיר'],['📶','Wi-Fi','92%'],['🔋','סוללה','87%'],['📅','לוח עברי','ג׳ כסלו'],['💹','שוק ההון','▲1.2%'],['🌍','ניו יורק','11:42']];
+SHG.forEach(([i,n,v])=>$('shc').appendChild(mk('div','cell sc',`overflow:hidden`,`<div class="se" style="line-height:1">${i}</div><div class="sn" style="font-weight:700">${n}</div><div class="sv mono lbl">${v}</div>`)));
+const SHN=['זה לצד זה','אחד מעל השני','לשוניות','ראשי וקטנים','רשת'];
+SHN.forEach(n=>$('shl').appendChild(mk('span','chip s5c','font-size:30px',n)));
+const W=1000,H=620;
+function layout(kind,act){const R=[];
+  for(let i=0;i<9;i++){let r=null;
+    if(kind===0){if(i<4)r=[20+i*242,40,228,540];}
+    else if(kind===1){if(i<4)r=[20,20+i*150,960,136];}
+    else if(kind===2){if(i<4){if(i===act)r=[20,110,960,490];else{const k=[0,1,2,3].filter(j=>j!==act).indexOf(i);r=[20+k*250,20,230,74];}}}
+    else if(kind===3){if(i===0)r=[20,20,640,580];else if(i<4)r=[680,20+(i-1)*200,300,180];}
+    else {const c=i%3,rr=Math.floor(i/3);r=[20+c*323,20+rr*200,306,186];}
+    R.push(r);}
+  return R;}
+// ערכות נושא
+const TH=[['גרפיט','#3A3F4B','#1F2229'],['ערפל בהיר','#E8ECF3','#C9D2E0',1],['אוקיינוס','#1C6FA8','#0B2F52'],['שקיעה','#FF7A59','#7A2350'],['יער','#2E8B57','#103A26'],['ניאון סגול','#8E3BFF','#2A0B5C'],['שחור מינימלי','#1A1A1A','#000000']];
+TH.forEach(([n])=>$('thc').appendChild(mk('span','chip thn','font-size:26px',n)));
+// פרופילים, תוספים (מהסרטון הקודם)
+const P=[['💼 עבודה',[[40,40,380,240],[460,40,440,240],[40,320,260,240],[340,320,560,240]]],['🎮 גיימינג',[[640,30,270,170],[640,220,270,170],[640,410,270,170],[30,30,560,550]]],['🌙 ערב רגוע',[[300,140,340,330],[40,40,220,170],[680,40,220,170],[680,400,220,170]]]];
+P.forEach(([n])=>{const s=document.createElement('span');s.className='chip t5';s.textContent=n;s.style.fontSize='34px';$('tabs5').appendChild(s);});
+['🕒','🎵','💻','📋'].forEach(e=>{const d=document.createElement('div');d.className='bub d5';d.style.display='flex';d.style.alignItems='center';d.style.justifyContent='center';d.innerHTML=`<div style="font-size:70px">${e}</div>`;$('desk5').appendChild(d);});
+const FL=[];for(let i=0;i<16;i++){const d=document.createElement('div');const sz=50+((i*41)%100);d.className='bub';d.style.cssText+=`width:${sz}px;height:${sz}px;border-radius:50%;padding:0;opacity:.45`;$('fl').appendChild(d);FL.push({d,x:(i*271)%1920,y:(i*389)%1080,sp:0.35+((i*7)%10)/14,ph:i});}
+const hl=(t)=>t.replace(/("[^"\n]*"?)|\b(public|sealed|class|override|new|setInterval|const|let|function)\b|\b(GadgetBase|FrameworkElement|Ui)\b|([<>&])/g,(m,a,b,c,d)=>{const e=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); if(a)return `<span class="st">${e(a)}</span>`; if(b)return `<span class="kw">${b}</span>`; if(c)return `<span class="ty">${c}</span>`; return e(d);});
+const codeC="public sealed class Countdown : GadgetBase\n{\n    public override FrameworkElement CreateView()\n        => Ui.Label(Days() + \" days\", 28);\n}";
+const codeH="<div class=\"stats\">\n  <b id=\"visits\">1,874</b>\n  <canvas id=\"chart\"></canvas>\n</div>\n<script>\n  setInterval(refresh, 5000);\n<\/script>";
+const codeM="{\n  \"id\": \"site-stats\",\n  \"name\": \"⁨מבקרים באתר⁩\",\n  \"type\": \"web\",\n  \"entry\": \"index.html\",\n  \"permissions\": [\"network\", \"clipboard\"]\n}";
+const GAL=[['🎵','מילות שיר','מתחלפות עם השיר'],['🛰️','סטטוס שרתים','5/5 פעילים'],['⭐','כוכבי GitHub','1,284'],['🏀','תוצאות משחקים','מכבי 88 · 81'],['💬','ציטוט יומי','"פשוט להתחיל"'],['🎲','קוביות','🎲 4 · 6'],['☕','מונה קפה','3 כוסות היום'],['🐱','חתול יומי','מיאו 😺']];
+GAL.forEach(([i,n,v],k)=>{const d=document.createElement('div');d.className='bub plug g9';const c=k%4,r=Math.floor(k/4);
+  d.style.left=(150+c*415)+'px';d.style.top=(260+r*290)+'px';d.style.display='flex';d.style.flexDirection='column';d.style.justifyContent='center';d.style.gap='8px';
+  d.innerHTML=`<span class="tag ptag">תוסף</span><div class="ic">${i}</div><div style="font-size:30px;font-weight:700">${n}</div><div class="lbl" style="font-size:22px">${v}</div>`;$('gal').appendChild(d);});
+function typed(txt,l,a,d){return txt.slice(0,Math.floor(txt.length*p(l,a,d)));}
+
+function render(t){
+  $('bg').style.transform=`translate(${Math.sin(t*0.3)*70}px,${Math.cos(t*0.25)*50}px) rotate(${Math.sin(t*0.1)*3}deg)`;
+  $('grid').style.transform=`translateY(${(t*12)%80}px)`; $('grid').style.opacity=0.6;
+  for(const [id,a,b,type] of S){const A=a*BAR,Bn=b*BAR; const e=id==='s1'?ss(p(t,0,0.5)):ss(p(t,A-XF/2,XF)); const x=ss(p(t,Bn-XF/2,XF)); enter($(id),type,e,x);}
+  let l=t; $('logo1').style.transform=`translate(-50%,-50%) scale(${outB(p(l,0.1,0.8))}) rotate(${(1-outC(p(l,0.1,1)))*-25}deg)`;
+  [['r1',0.5],['r2',1.0]].forEach(([id,st])=>{const k=p(l,st,1.1);$(id).style.transform=`translate(-50%,-50%) scale(${0.8+k*1.3})`;$(id).style.opacity=k>0?0.7*(1-k):0;});
+  l=t-BAR; $('v2').style.opacity=p(l,0.05,0.3); $('v2').style.transform=`translateY(${(1-outB(p(l,0.05,0.5)))*-40}px)`;
+  $('t2').style.opacity=p(l,B*0.5,0.35); $('t2').style.letterSpacing=(-3+12*(1-outC(p(l,B*0.5,0.8))))+'px';
+  $('u2').style.opacity=p(l,2*B,0.35); $('u2').style.transform=`translateY(${(1-outC(p(l,2*B,0.5)))*25}px)`;
+
+  // d3: בועות זכוכית מתעוררות כשהעכבר עובר
+  l=t-2*BAR; const bs=$$('.b3'); const path=[[200,140],[525,190],[860,150],[260,390],[640,450],[910,420],[260,620],[760,650]];
+  const seg=l/(2*BAR-0.3)*(path.length-1), si=Math.max(0,Math.min(path.length-2,Math.floor(seg))), sf=ss(cl(seg-si));
+  const cx3=lerp(path[si][0],path[si+1][0],sf), cy3=lerp(path[si][1],path[si+1][1],sf);
+  $('cur3').style.left=cx3+'px'; $('cur3').style.top=cy3+'px';
+  bs.forEach((e,i)=>{const r=e.getBoundingClientRect(), pr=e.parentElement.getBoundingClientRect(); const x0=e.offsetLeft,y0=e.offsetTop,w=e.offsetWidth,h=e.offsetHeight;
+    const inside=cx3>=x0&&cx3<=x0+w&&cy3>=y0&&cy3<=y0+h; const k0=cl(e._k||0); const k=inside?Math.min(1,k0+0.12):Math.max(0,k0-0.05); e._k=k;
+    const app=outB(p(l,0.05+i*0.08,0.5));
+    e.style.opacity=(0.5+0.5*k)*cl(app*1.4); e.style.transform=`translateY(${(1-app)*50+Math.sin(l*1.3+i)*4}px) scale(${1+0.05*k})`;
+    e.style.borderColor=k>0.3?'#FFB35E':'#FFFFFF50'; e.style.boxShadow=k>0.3?'0 24px 70px #000a,0 0 0 3px #FF5EA844':'';});
+  $('clk3').textContent='18:4'+(2+Math.floor(l/1.2)%3); $('ring3').setAttribute('stroke-dasharray',`${503*(0.2+0.12*Math.sin(l*2))} 503`); $('cpu3').textContent=Math.round(100*(0.2+0.12*Math.sin(l*2)))+'%';
+  $('prog3').style.width=(30+l*4)+'%'; $('dn3').textContent='↓ '+(12.4+Math.sin(l*3)*2).toFixed(1);
+  $$('.rv3').forEach(e=>e.style.opacity=cl((bs[3]._k||0)*1.5));
+
+  // n4: 39 → 66
+  l=t-4*BAR; $('n66').textContent=Math.round(lerp(39,66,outC(p(l,0.3,2.6))));
+  $('new27').style.transform=`scale(${outB(p(l,0.1,0.5))})`;
+  $$('.t4').forEach((e,i)=>{const k=outB(p(l,0.25+i*0.1,0.45)); e.style.opacity=cl(k*1.4); e.style.transform=`translateY(${(1-k)*70}px) rotate(${(1-k)*(i%2?6:-6)}deg) scale(${1+0.04*Math.sin(l*3+i)})`;});
+  $('wall4').style.transform=`scale(${1.03-0.03*p(l,0,2*BAR)})`;
+
+  // a5: התרעה
+  l=t-6*BAR; const al=l>0.7; const ka=p(l,0.7,0.25);
+  $('bub5').style.background=al?`linear-gradient(180deg,rgba(220,40,40,${0.85*ka}),rgba(150,20,30,${0.7*ka}))`:''; $('bub5').style.borderColor=al?'#FF8080':'#FFFFFF50';
+  $('ic5').textContent=al?'🚨':'🛡'; $('ti5').textContent=al?'ירי רקטות וטילים':'אין התרעות'; $('su5').textContent=al?'תל אביב - מרכז העיר · היכנסו למרחב המוגן':'מאזין ל: תל אביב, רמת גן';
+  $('bub5').style.transform=al&&l<1.0?`translateX(${Math.sin(l*70)*7}px)`:'none';
+  [['ring5a',0.75],['ring5b',1.2]].forEach(([id,st])=>{const k=p(l,st,0.9);$(id).style.transform=`translate(-50%,-50%) scale(${0.7+k*1.1})`;$(id).style.opacity=k>0?0.8*(1-k):0;});
+
+  // h6: לוח עברי, שעון עולמי, תזכורת
+  l=t-7*BAR; $$('.d6').forEach((e,i)=>{const k=outC(p(l,0.1+i*0.02,0.3)); e.style.opacity=k; const today=i===2; e.style.background=today?'linear-gradient(90deg,#FFB35E,#FF5EA8)':(i>=24&&i<=29?'#FFD08A22':'#FFFFFF10'); e.style.color=today?'#2B0F45':''; e.style.fontWeight=today?'800':'';});
+  $('hol6').style.opacity=p(l,0.8,0.3);
+  $$('.w6').forEach((e,i)=>{const k=outC(p(l,0.3+i*0.12,0.35)); e.style.opacity=k; e.style.transform=`translateX(${(1-k)*60}px)`; const s=e.querySelector('[data-o]'); const o=+s.dataset.o; const mm=42+Math.floor(l*3); s.textContent=String((18+o+24)%24).padStart(2,'0')+':'+String(mm%60).padStart(2,'0');});
+  const kr=outB(p(l,1.1,0.45)); $('rm6').style.opacity=cl(kr*1.4); $('rm6').style.transform=`translateY(${(1-kr)*120}px)`;
+
+  // w7: Wi-Fi ו-QR, בדיקת מהירות
+  l=t-8*BAR; [...$('bars7').children].forEach((e,i)=>e.style.background=l>0.2+i*0.12?'#5EE7FF':'#ffffff30');
+  QR.forEach(([c,d])=>c.style.opacity=p(l,0.5+d*0.7,0.12));
+  $('spp7').textContent=l<0.4?'—':'9'; $('spd7').textContent=Math.round(512*outC(p(l,0.5,1.1))); $('spu7').textContent=Math.round(98*outC(p(l,1.0,0.9)));
+
+  // g8: פינג ושוק
+  l=t-9*BAR; const n8=Math.max(2,Math.floor(60*p(l,0.05,1.6))); const pts=[]; let last=18;
+  for(let i=0;i<n8;i++){const v=18+Math.sin(i*0.7)*4+((i*37)%11)*0.8+(i===34||i===35?42:0); last=v; pts.push(`${(i*13).toFixed(0)},${(370-v*5).toFixed(1)}`);}
+  $('pl8').setAttribute('points',pts.join(' ')); $('pnow8').textContent=Math.round(last)+' ms'; $('pnow8').style.color=last>50?'#FFB35E':'#FFF6EE';
+  $$('.m8').forEach((e,i)=>{const k=outC(p(l,0.2+i*0.15,0.35)); e.style.opacity=k; e.style.transform=`translateX(${(1-k)*60}px)`;});
+
+  // L9: סידור חלונות
+  l=t-10*BAR; const st9=Math.min(3,Math.floor(Math.max(0,l-0.2)/0.45)), f9=ss(p(l-0.2,st9*0.45,0.28)); const SW=1100,SH=700;
+  $$('.win9').forEach((e,i)=>{const f=ss(p(l-0.2,st9*0.45,0.28)); const A=LW[Math.max(0,st9-1)][i], Bq=LW[st9][i]; const r=[0,1,2,3].map(j=>lerp(A[j],Bq[j],st9===0?1:f));
+    const pad=6; e.style.left=(r[0]*SW+pad)+'px'; e.style.top=(r[1]*SH+pad)+'px'; e.style.width=(r[2]*SW-2*pad)+'px'; e.style.height=(r[3]*SH-2*pad)+'px';});
+  $$('.c9').forEach((e,i)=>{const on=i===[0,0,1,2][st9]||(st9===3&&i===2); e.style.background=on?'linear-gradient(90deg,#FFB35E,#FF5EA8)':'#FFFFFF1E'; e.style.color=on?'#2B0F45':'#FFF6EE';});
+
+  // pr10: מצב מצגת
+  l=t-11*BAR; const cx10=lerp(300,880,ss(p(l,0.05,0.45))), cy10=lerp(250,560,ss(p(l,0.05,0.45))); $('cur10').style.left=cx10+'px'; $('cur10').style.top=cy10+'px';
+  const on10=l>0.6, k10=ss(p(l,0.65,0.5)); $('pb10').style.transform=`scale(${l>0.55&&l<0.7?0.93:1})`;
+  $$('.o10').forEach(e=>{e.style.opacity=1-k10; e.style.transform=`scale(${1-0.15*k10})`;}); $$('.ic10').forEach((e,i)=>e.style.opacity=1-ss(p(l,0.7+i*0.05,0.3)));
+  $('pi10').textContent=on10?'🎤':'🖥'; $('pt10').textContent=on10?'מצב מצגת פעיל':'הפעלת מצב מצגת'; $('pt10').style.color=on10?'#7CF29A':'#FFF6EE'; $('pd10').textContent=on10?'🔇 שקט · המסך לא ייכבה':'';
+  $('pb10').style.borderColor=on10?'#7CF29A':'#FFFFFF50';
+
+  // sh: 5 צורות
+  l=t-12*BAR; const D=1.2, kind=Math.min(4,Math.floor(Math.max(0,l-0.15)/D)), kf=ss(p(l-0.15,kind*D,0.42));
+  const lp=l-0.15-kind*D, act=kind===2&&lp>=0.65?1:0;
+  const prevL=k=>k===3?layout(2,1):layout(Math.max(0,k-1),0);
+  let LA,LB,f;
+  if(kind===2&&lp>=0.65){LA=layout(2,0);LB=layout(2,1);f=ss(p(lp,0.65,0.35));}
+  else if(kind===0){LA=layout(0,0);LB=LA;f=outB(p(l,0.15,0.5));}
+  else {LA=prevL(kind);LB=layout(kind,0);f=kf;}
+  $$('.sc').forEach((e,i)=>{const a=LA[i], b=LB[i]; let op=1;
+    if(!a&&!b){e.style.opacity=0;return;} if(!a)op=f; if(!b)op=1-f;
+    const A=a||b, Bq=b||a;
+    const r=[0,1,2,3].map(j=>lerp(A[j],Bq[j],f));
+    e.style.left=r[0]+'px'; e.style.top=r[1]+'px'; e.style.width=r[2]+'px'; e.style.height=r[3]+'px'; e.style.opacity=op*(kind===0?cl(f*1.5):1); if(kind===0)e.style.transform=`scale(${0.7+0.3*f})`; else e.style.transform='';
+    const small=r[3]<100, big=r[3]>300; e.style.flexDirection=small?'row':'column';
+    e.querySelector('.se').style.fontSize=(small?34:big?110:Math.min(70,r[3]*0.38))+'px'; e.querySelector('.sn').style.fontSize=(small?20:big?40:24)+'px';
+    e.querySelector('.sv').style.display=small?'none':'block'; e.querySelector('.sv').style.fontSize=(big?40:22)+'px';
+    e.style.background=kind===2&&i===act&&f>0.5?'#FFFFFF22':'#FFFFFF14'; e.style.borderColor=kind===2&&!big&&i!==act?'#FFFFFF2A':(kind===2&&big?'#FFB35E':'#FFFFFF2A');});
+  $$('.s5c').forEach((e,i)=>{const on=i===kind; e.style.background=on?'linear-gradient(90deg,#FFB35E,#FF5EA8)':'#FFFFFF1E'; e.style.color=on?'#2B0F45':'#FFF6EE'; e.style.fontWeight=on?800:400; e.style.transform=`scale(${on?1.08:1})`;});
+  $('shc').style.transform=`rotate(${Math.sin(l*0.8)*0.6}deg)`;
+
+  // th: ערכות צבע, גודל ושקיפות
+  l=t-15*BAR; const ti=Math.max(0,Math.min(6,Math.floor(l/0.27))); const [,c1,c2,light]=TH[ti];
+  $('thb').style.background=`linear-gradient(160deg,${c1}EE,${c2}DD)`; $('thb').style.color=light?'#1B1B2B':'#FFF6EE';
+  const sc=1+0.18*Math.sin(l*2.2); $('thb').style.transform=`scale(${sc})`; const opT=0.55+0.45*(0.5+0.5*Math.sin(l*3)); $('thb').style.opacity=opT; $('ths').style.left=(opT*528)+'px';
+  $$('.thn').forEach((e,i)=>{const on=i===ti; e.style.background=on?'linear-gradient(90deg,#FFB35E,#FF5EA8)':'#FFFFFF1E'; e.style.color=on?'#2B0F45':'#FFF6EE'; e.style.fontWeight=on?800:400;});
+
+  // s6: עגינה
+  l=t-16*BAR; const sw=1000; let bx;
+  const m1=outC(p(l,0.15,0.5)), m2=ss(p(l,0.75,0.35)), m3=outB(p(l,1.35,0.35));
+  bx=lerp(lerp(350,sw-300,m1),sw-26,m2); bx=lerp(bx,sw-300,m3);
+  $('b6').style.left=bx+'px';
+  const cx=lerp(450,940,ss(p(l,0.95,0.35))), cy=lerp(520,320,ss(p(l,0.95,0.35)));
+  $('cur6').style.left=cx+'px'; $('cur6').style.top=cy+'px'; $('cur6').style.opacity=p(l,0.85,0.2);
+  // s7: חוקים
+  l=t-17*BAR; $$('.r7').forEach((e,i)=>{const k=outC(p(l,i*B*0.4,0.3)); e.style.opacity=k; e.style.transform=`translateX(${(1-k)*80}px)`;
+    const on=ss(p(l,0.25+i*B*0.6,0.2)); const tg=e.querySelector('.tg'); tg.style.background=on>0.5?'linear-gradient(90deg,#FFB35E,#FF5EA8)':'#FFFFFF30'; tg.firstElementChild.style.right=(5+on*34)+'px';});
+  // s5: פרופילים (מהיר יותר)
+  l=t-18*BAR; const pi=Math.min(2,Math.floor(Math.max(0,l-0.1)/(1.25*B))), pf=ss(p(l-0.1,pi*1.25*B,0.4)), P0=P[Math.max(0,pi-1)][1], P1=P[pi][1];
+  $$('.t5').forEach((e,i)=>{e.style.background=i===pi?'linear-gradient(90deg,#FFB35E,#FF5EA8)':'#FFFFFF1E'; e.style.color=i===pi?'#2B0F45':'#FFF6EE'; e.style.fontWeight=i===pi?800:400;});
+  $$('.d5').forEach((e,i)=>{const f=pi===0?1:pf; const a=P0[i],b=P1[i]; e.style.left=lerp(a[0],b[0],f)+'px'; e.style.top=lerp(a[1],b[1],f)+'px'; e.style.width=lerp(a[2],b[2],f)+'px'; e.style.height=lerp(a[3],b[3],f)+'px';});
+
+  // תוספים
+  l=t-19*BAR;
+  $('pt1').style.opacity=p(l,0.1,0.4); $('pt1').style.letterSpacing=(6+20*(1-outC(p(l,0.1,0.8))))+'px';
+  $('pt2').style.opacity=p(l,0.5,0.4); $('pt2').style.transform=`scale(${1.2-0.2*outC(p(l,0.5,0.6))})`;
+  $('pt3').style.opacity=p(l,1.0,0.4); $('pt4').style.opacity=p(l,1.4,0.4); $('pt4').style.transform=`translateY(${(1-outB(p(l,1.4,0.5)))*30}px)`;
+  l=t-20*BAR; $('ccT').innerHTML=hl(typed(codeC,l,0.2,2.2));
+  const kc=outB(p(l,2.6,0.6)); $('bubC').style.opacity=cl(kc*1.4); $('bubC').style.transform=`translateY(${(1-kc)*60}px) scale(${0.8+0.2*kc})`;
+  $('cdN').textContent=l<3.4?'3':l<3.7?'2':'3';
+  l=t-22*BAR; $('chT').innerHTML=hl(typed(codeH,l,0.2,2.0));
+  const kh=outB(p(l,2.4,0.6)); $('bubH').style.opacity=cl(kh*1.4); $('bubH').style.transform=`translateY(${(1-kh)*60}px) scale(${0.8+0.2*kh})`;
+  const pp=[]; for(let i=0;i<=26;i++){const x=i*20, y=95-Math.sin(i*0.55+l*2)*22-i*1.6-Math.sin(i*1.7)*10; pp.push(`${x},${y.toFixed(1)}`);} $('plH').setAttribute('points',pp.slice(0,Math.max(2,Math.floor(27*p(l,2.5,0.8)))).join(' '));
+  $('pxH').textContent=(1874+Math.floor(l*7)).toLocaleString('en');
+  l=t-24*BAR; $('cmT').innerHTML=hl(typed(codeM,l,0.1,1.0));
+  const km=outB(p(l,1.15,0.5)); $('permM').style.opacity=cl(km*1.4); $('permM').style.transform=`translateY(${(1-km)*50}px)`;
+  $$('.pm').forEach((e,i)=>{const k=outB(p(l,1.4+i*0.2,0.4)); e.style.opacity=k; e.style.transform=`scale(${0.6+0.4*k})`;});
+  l=t-25*BAR; const k9=ss(p(l,0.15,1.0)); const zx=lerp(1500,480,k9), zy=lerp(780,430,k9)-Math.sin(k9*Math.PI)*220; const land=p(l,1.2,0.3);
+  $('zip9').style.left=zx+'px';$('zip9').style.top=zy+'px';$('zip9').style.transform=`rotate(${(1-k9)*14}deg) scale(${1-0.6*land})`;$('zip9').style.opacity=1-land;
+  $('drop9').style.borderColor=k9>0.6&&land<1?'#FFB35E':'#FFFFFF55'; $('drop9').style.background=land>0?`rgba(124,242,154,${0.18*land})`:'transparent';
+  $('dt9').style.opacity=1-land; $('ok9').style.opacity=p(l,1.35,0.3); $('ok9').style.transform=`scale(${0.8+0.2*outB(p(l,1.35,0.4))})`;
+  l=t-26*BAR; $$('.g9').forEach((e,i)=>{const k=outB(p(l,0.1+i*B/2.6,0.45)); e.style.opacity=cl(k*1.4); e.style.transform=`translateY(${(1-k)*70}px) rotate(${(1-k)*(i%2?5:-5)}deg)`;});
+  $('gal').style.transform=`scale(${1+0.03*p(l,0,BAR)})`;
+  l=t-27*BAR; const sec=Math.floor(l*2);
+  $('sA').textContent='18:4'+(2+Math.floor(l/0.7)%8); $('sC').textContent=(20+((sec*7)%30))+'%';
+  const crash=l>0.5&&l<1.45, rec=l>=1.45;
+  $('sBt').textContent=l<0.5?'רץ...':crash?'⚠ התוסף נעצר':'✓ חזר לפעול'; $('sBt').style.color=crash?'#FFB35E':rec?'#7CF29A':'#FFF6EE';
+  $('sB').style.transform=crash&&l<0.8?`translateX(${Math.sin(l*60)*6}px)`:'none'; $('sB').style.borderColor=crash?'#FFB35E':'#FFFFFF50';
+  $('sBr').style.opacity=crash?1:0; $('sBr').style.background=l>1.2&&l<1.45?'#FF5EA888':'#FFFFFF1E';
+  // סיום
+  l=t-28*BAR; $('logo12').style.transform=`scale(${outB(p(l,0,0.6))}) rotate(${(1-outC(p(l,0,0.8)))*20}deg)`;
+  $('t12').style.opacity=p(l,B/2,0.4); $('t12').style.transform=`translateY(${(1-outC(p(l,B/2,0.5)))*30}px)`;
+  $('p12').style.opacity=p(l,1.5*B,0.4); $('cr12').style.opacity=p(l,3*B,0.5);
+  FL.forEach(o=>{const y=((o.y-l*55*o.sp)%1200+1200)%1200-60; o.d.style.left=(o.x+Math.sin(l*0.7+o.ph)*30)+'px'; o.d.style.top=y+'px';});
+}
+window.render=render; render(0);
+</script></body></html>

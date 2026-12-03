@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
+<linearGradient id="bgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B2A4A"/><stop offset="1" stop-color="#0B1020"/></linearGradient>
+<radialGradient id="glassB" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="0.45" stop-color="#9FE3FF" stop-opacity="0.22"/><stop offset="1" stop-color="#3A7BFF" stop-opacity="0.18"/></radialGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="1" stop-color="#7FD4FF" stop-opacity="0.35"/></linearGradient>
+<linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6EF0FF"/><stop offset="1" stop-color="#7A5CFF"/></linearGradient>
+<linearGradient id="acc2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5EE6A8"/><stop offset="1" stop-color="#6EC6FF"/></linearGradient>
+</defs><rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bgA)"/>
+<circle cx="128" cy="128" r="84" fill="url(#glassB)"/>
+<circle cx="128" cy="128" r="83" fill="none" stroke="url(#rim)" stroke-width="3"/>
+<circle cx="128" cy="128" r="56" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="16"/>
+<path d="M128 72 A56 56 0 1 1 72 128" fill="none" stroke="url(#acc)" stroke-width="16" stroke-linecap="round"/>
+<circle cx="128" cy="128" r="12" fill="#fff"/>
+<ellipse cx="96" cy="74" rx="26" ry="11" fill="#fff" opacity="0.45" transform="rotate(-30 96 74)"/></svg>
