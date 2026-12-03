@@ -16,6 +16,7 @@ public sealed class PowerModeGadget : GadgetBase
     private TextBlock _modeText = null!;
     private TextBlock _sourceGlyph = null!;
     private TextBlock _sourceText = null!;
+    private TextBlock _pctText = null!;
     private readonly Dictionary<PowerMode, RadioButton> _buttons = [];
     private DispatcherTimer _poll = null!;
     private bool _updating;
@@ -33,7 +34,12 @@ public sealed class PowerModeGadget : GadgetBase
         source.Children.Add(_sourceText);
         root.Children.Add(source);
 
-        _modeText = Ui.Label("", 18, weight: FontWeights.SemiBold);
+        // אחוז הסוללה בגדול (מוסתר במחשב בלי סוללה)
+        _pctText = Ui.Label("", 26, weight: FontWeights.Bold, ltr: true);
+        _pctText.HorizontalAlignment = HorizontalAlignment.Center;
+        root.Children.Add(_pctText);
+
+        _modeText = Ui.Label("", 15, weight: FontWeights.SemiBold);
         _modeText.HorizontalAlignment = HorizontalAlignment.Center;
         _modeText.Margin = new Thickness(0, 2, 0, 8);
         root.Children.Add(_modeText);
@@ -69,9 +75,10 @@ public sealed class PowerModeGadget : GadgetBase
     {
         var (onAc, pct) = PowerModes.Source();
         _sourceGlyph.Text = onAc ? Ui.IcoPlug : Ui.IcoBattery;
-        _sourceText.Text = onAc
-            ? (pct is int p1 ? $"מחובר לחשמל · {p1}%" : "מחובר לחשמל")
-            : $"על סוללה · {pct}%";
+        _sourceText.Text = onAc ? "מחובר לחשמל" : "על סוללה";
+        _pctText.Text = pct is int p1 ? $"{p1}%" : "";
+        _pctText.Visibility = pct is null ? Visibility.Collapsed : Visibility.Visible;
+        Ui.Paint(_pctText, TextBlock.ForegroundProperty, pct is int p2 && p2 <= 15 && !onAc ? Ui.Warn : Ui.Text);
 
         var mode = PowerModes.Current();
         _modeText.Text = PowerModes.Name(mode);

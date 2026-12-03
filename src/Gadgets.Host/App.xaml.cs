@@ -80,11 +80,10 @@ public partial class App : Application
 
         _manager.RestoreAll();
 
-        // הפעלה ראשונה: פותחים את גאדג'ט הדוגמה ומסבירים איפה האייקון
+        // הפעלה ראשונה: לא פותחים אף בועה אוטומטית. מסבירים איפה האייקון ופותחים את לוח הבקרה והסיור
         if (!_store.Current.FirstRunDone)
         {
             _store.Current.FirstRunDone = true;
-            if (_store.Current.Bubbles.Count == 0) _manager.AddGadget("system-monitor");
             _store.RequestSave();
             _tray.ShowBalloon(Loc.Get("Tray_Running"));
             _tray.ShowPanel("gadgets", tour: !_store.Current.TourDone); // בהפעלה הראשונה: לוח הבקרה וסיור מהיר

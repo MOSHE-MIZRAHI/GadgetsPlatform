@@ -14,7 +14,8 @@ namespace Gadgets.Plugins.Core.VisualTools;
 
 /// <summary>
 /// צילום מהיר: אזור ללוח (סימון בגרירה), החלון הפעיל ללוח, והקלטת אזור ל-GIF
-/// (עד 6 שניות, 10 תמונות בשנייה) שנשמר בתיקיית התמונות ומועתק ללוח כקובץ.
+/// (עד 6 שניות, 10 תמונות בשנייה) שמועתק ללוח כקובץ.
+/// בריחוף: "שמירה אוטומטית" שומרת כל צילום כקובץ PNG בתיקייה לבחירה (בנוסף להעתקה ללוח), ושם נשמרים גם קובצי ה-GIF.
 /// </summary>
 public sealed class QuickCaptureGadget : GadgetBase
 {
@@ -35,6 +36,9 @@ public sealed class QuickCaptureGadget : GadgetBase
         _status.HorizontalAlignment = HorizontalAlignment.Center;
         _status.Margin = new Thickness(0, 4, 0, 0);
         root.Children.Add(_status);
+        _saveRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
+        BuildSaveRow();
+        root.Children.Add(Ui.Reveal(_saveRow));
         // זוכרים את החלון האחרון שהיה פעיל ושאינו הבועה, בשביל "חלון"
         _watch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         _watch.Tick += (_, _) =>
@@ -44,6 +48,53 @@ public sealed class QuickCaptureGadget : GadgetBase
         };
         _watch.Start();
         return root;
+    }
+
+    private StackPanel _saveRow = null!;
+    private bool AutoSave => Context.Settings.Get("autoSave", false);
+    private string SaveDir => Context.Settings.Get("saveDir", System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "צילומי מסך"));
+
+    /// <summary>שורת ההגדרות שמופיעה בריחוף: מתג שמירה אוטומטית, בחירת תיקייה ופתיחתה.</summary>
+    private void BuildSaveRow()
+    {
+        _saveRow.Children.Clear();
+        var toggle = Ui.NoDrag(Ui.Chip(AutoSave ? "💾 שמירה: פועלת" : "💾 שמירה: כבויה"));
+        toggle.Opacity = AutoSave ? 1 : 0.6;
+        toggle.ToolTip = "שמירה אוטומטית של כל צילום כקובץ PNG, בנוסף להעתקה ללוח";
+        toggle.Click += (_, _) => { Context.Settings.Set("autoSave", !AutoSave); BuildSaveRow(); };
+        _saveRow.Children.Add(toggle);
+        var folder = Ui.NoDrag(Ui.Chip("📁 " + System.IO.Path.GetFileName(SaveDir.TrimEnd('\\'))));
+        folder.ToolTip = "תיקיית השמירה: " + SaveDir + "\nלחיצה לבחירת תיקייה אחרת";
+        folder.Margin = new Thickness(4, 0, 0, 0);
+        folder.Click += (_, _) =>
+        {
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "בחירת תיקייה לשמירת צילומים", InitialDirectory = Directory.Exists(SaveDir) ? SaveDir : "" };
+            if (dlg.ShowDialog() == true) { Context.Settings.Set("saveDir", dlg.FolderName); Context.Settings.Set("autoSave", true); BuildSaveRow(); }
+        };
+        _saveRow.Children.Add(folder);
+        var open = Ui.NoDrag(Ui.Chip("↗"));
+        open.ToolTip = "פתיחת התיקייה";
+        open.Margin = new Thickness(4, 0, 0, 0);
+        open.Click += (_, _) => { try { Directory.CreateDirectory(SaveDir); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{SaveDir}\"") { UseShellExecute = true }); } catch (Exception ex) { _status.Text = "שגיאה: " + ex.Message; } };
+        _saveRow.Children.Add(open);
+    }
+
+    /// <summary>אם השמירה האוטומטית פועלת: שומר PNG בתיקייה ומחזיר את הנתיב.</summary>
+    private async Task<string?> SaveIfEnabled(BitmapSource img)
+    {
+        if (!AutoSave) return null;
+        var dir = SaveDir;
+        Directory.CreateDirectory(dir);
+        var path = System.IO.Path.Combine(dir, $"צילום {DateTime.Now:yyyy-MM-dd HH-mm-ss}.png");
+        var frozen = Detach(img);
+        await Task.Run(() =>
+        {
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(frozen));
+            using var fs = File.Create(path);
+            enc.Save(fs);
+        });
+        return path;
     }
 
     private static Button Tile(string icon, string text, Action onClick)
@@ -86,7 +137,8 @@ public sealed class QuickCaptureGadget : GadgetBase
             await Task.Delay(180); // שהחלון השקוף של הסימון ייעלם מהמסך לפני הצילום
             var img = ScreenTools.Capture(r.X, r.Y, r.Width, r.Height);
             await ClipboardRetry(() => Clipboard.SetImage(img));
-            _status.Text = $"האזור הועתק ללוח ({r.Width}×{r.Height})";
+            var saved = await SaveIfEnabled(img);
+            _status.Text = saved is null ? $"האזור הועתק ללוח ({r.Width}×{r.Height})" : "הועתק ללוח ונשמר בתיקייה";
         });
         pick.Show();
         _status.Text = "סמנו אזור בגרירה (Esc לביטול)";
@@ -99,7 +151,8 @@ public sealed class QuickCaptureGadget : GadgetBase
         if (r.Width < 2 || r.Height < 2) { _status.Text = "החלון ממוזער"; return; }
         var img = ScreenTools.Capture(r.Left, r.Top, r.Width, r.Height);
         await ClipboardRetry(() => Clipboard.SetImage(img));
-        _status.Text = $"החלון הועתק ללוח ({r.Width}×{r.Height})";
+        var saved = await SaveIfEnabled(img);
+        _status.Text = saved is null ? $"החלון הועתק ללוח ({r.Width}×{r.Height})" : "הועתק ללוח ונשמר בתיקייה";
     });
 
     // ---------- GIF ----------
@@ -131,13 +184,13 @@ public sealed class QuickCaptureGadget : GadgetBase
         }
         _recording = false;
         _status.Text = "שומר...";
-        var dir = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+        var dir = AutoSave ? SaveDir : Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
         var path = System.IO.Path.Combine(dir, $"הקלטה {DateTime.Now:yyyy-MM-dd HH-mm-ss}.gif");
         Directory.CreateDirectory(dir);
         await Task.Run(() => GifWriter.Write(path, frames, 10));
         var list = new System.Collections.Specialized.StringCollection { path };
         await ClipboardRetry(() => Clipboard.SetFileDropList(list));
-        _status.Text = "נשמר בתמונות והועתק ללוח";
+        _status.Text = AutoSave ? "נשמר בתיקייה והועתק ללוח" : "נשמר בתמונות והועתק ללוח";
         Context.Log.Info("GIF: " + path);
     }
 

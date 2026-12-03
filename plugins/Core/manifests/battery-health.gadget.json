@@ -1,0 +1,19 @@
+{
+  "id": "battery-health",
+  "name": "בריאות הסוללה",
+  "description": "כמה מהקיבולת המקורית נשארה, מחזורי טעינה וקצב טעינה",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🔋",
+  "category": "מערכת וחומרה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Power.BatteryHealthGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 220,
+  "defaultHeight": 190,
+  "minWidth": 190,
+  "minHeight": 170,
+  "allowMultiple": false,
+  "permissions": [ "power" ]
+}
