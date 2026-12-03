@@ -105,6 +105,7 @@ internal sealed class ControlPanelWindow : Window
             Padding = new Thickness(28, 22, 28, 22),
             PanningMode = PanningMode.VerticalOnly, // גלילה באצבע במסך מגע
         };
+        SmoothScroll.Attach(scroll);
         // בלי "קפיצה" של כל החלון כשמגיעים לסוף הגלילה במגע
         ManipulationBoundaryFeedback += (_, e) => e.Handled = true;
         // באנר "נא לא להפריע" מעל התוכן, ומתחתיו העמוד
@@ -200,10 +201,10 @@ internal sealed class ControlPanelWindow : Window
         if (_mgr.Groups.Any()) page.Children.Add(GroupList());
 
         // חיפוש חי לפי שם ותיאור (בלי לבנות את העמוד מחדש, כדי שהתיבה לא תאבד את הפוקוס)
-        var search = new TextBox { Text = _search, FontSize = 13.5, Padding = new Thickness(10, 6, 10, 6), MinWidth = 320, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left };
+        var search = new TextBox { Text = _search, FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6), MinWidth = 320, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left };
         var searchHint = new TextBlock { Text = "🔎 " + Loc.Get("Panel_Search"), FontSize = 13, Foreground = Subtle(), IsHitTestVisible = false, Margin = new Thickness(12, 7, 12, 0) };
         var searchBox = new Grid { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
-        searchBox.Children.Add(search);
+        searchBox.Children.Add(RoundInput(search));
         searchBox.Children.Add(searchHint);
         page.Children.Add(searchBox);
 
@@ -353,7 +354,7 @@ internal sealed class ControlPanelWindow : Window
         save.Margin = new Thickness(8, 0, 0, 0);
         DockPanel.SetDock(save, Dock.Right);
         saveRow.Children.Add(save);
-        saveRow.Children.Add(name);
+        saveRow.Children.Add(RoundInput(name));
         stack.Children.Add(saveRow);
 
         foreach (var p in _mgr.Settings.Profiles.ToList())
@@ -835,6 +836,35 @@ internal sealed class ControlPanelWindow : Window
 
     private static TextBlock SectionTitle(string key) =>
         new() { Text = Loc.Get(key), FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) };
+
+    /// <summary>
+    /// תיבת טקסט בעיצוב הלוח: רקע שקוף-כהה לפי ערכת הנושא, טקסט קריא ופינות מעוגלות
+    /// (במקום התיבה הלבנה של Windows).
+    /// </summary>
+    private static Border RoundInput(TextBox tb)
+    {
+        tb.Background = Brushes.Transparent;
+        tb.BorderThickness = new Thickness(0);
+        tb.VerticalContentAlignment = VerticalAlignment.Center;
+        tb.SetResourceReference(ForegroundProperty, "TextBrush");
+        tb.SetResourceReference(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, "TextBrush");
+        tb.SetResourceReference(System.Windows.Controls.Primitives.TextBoxBase.SelectionBrushProperty, "AccentBrush");
+        var b = new Border
+        {
+            CornerRadius = new CornerRadius(12),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(4, 1, 4, 1),
+            Child = tb,
+            HorizontalAlignment = tb.HorizontalAlignment,
+            MinWidth = tb.MinWidth,
+            MaxWidth = tb.MaxWidth,
+        };
+        b.SetResourceReference(Border.BackgroundProperty, "ControlFill");
+        b.SetResourceReference(Border.BorderBrushProperty, "TrackBrush");
+        tb.GotKeyboardFocus += (_, _) => b.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+        tb.LostKeyboardFocus += (_, _) => b.SetResourceReference(Border.BorderBrushProperty, "TrackBrush");
+        return b;
+    }
 
     private static Border Card(UIElement content, double? width = null)
     {

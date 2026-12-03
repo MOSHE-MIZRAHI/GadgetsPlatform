@@ -25,6 +25,11 @@ internal sealed class MessageWindow : IDisposable
     public static uint ShowPanelMessage => RegisterWindowMessage("GadgetsPlatform.ShowPanel");
     private readonly uint _showPanelMsg = ShowPanelMessage;
 
+    /// <summary>הודעה רשומה שגרסה חדשה שולחת כדי לסגור בצורה מסודרת גרסה ישנה שפתוחה.</summary>
+    public static uint ExitMessage => RegisterWindowMessage("GadgetsPlatform.Exit");
+    private readonly uint _exitMsg = ExitMessage;
+    public event Action? ExitRequested;
+
     public MessageWindow()
     {
         // חלון עליון בלתי נראה (לא message-only, כי אלה לא מקבלים הודעות broadcast)
@@ -58,6 +63,11 @@ internal sealed class MessageWindow : IDisposable
         if (msg == WM_HOTKEY && _registered.Contains(wParam.ToInt32()))
         {
             HotkeyPressed?.Invoke(wParam.ToInt32());
+            handled = true;
+        }
+        else if (_exitMsg != 0 && msg == (int)_exitMsg)
+        {
+            ExitRequested?.Invoke();
             handled = true;
         }
         else if (_showPanelMsg != 0 && msg == (int)_showPanelMsg)

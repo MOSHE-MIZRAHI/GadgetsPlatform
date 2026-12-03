@@ -38,6 +38,13 @@ public partial class App : Application
 
         // מופע יחיד: הפעלה שנייה מבקשת מהמופע הפועל לפתוח את לוח הבקרה, ויוצאת
         _singleInstance = new Mutex(true, @"Local\GadgetsPlatform.SingleInstance", out var isNew);
+        if (!isNew && OldVersion.TryReplace())
+        {
+            // הגרסה הישנה נסגרה: לוקחים את המופע היחיד
+            _singleInstance.Dispose();
+            _singleInstance = new Mutex(true, @"Local\GadgetsPlatform.SingleInstance", out isNew);
+            if (!isNew) try { isNew = _singleInstance.WaitOne(3000); } catch (AbandonedMutexException) { isNew = true; }
+        }
         if (!isNew)
         {
             var m = Interop.MessageWindow.ShowPanelMessage;
@@ -76,6 +83,7 @@ public partial class App : Application
         _messages = new MessageWindow();
         _messages.ExplorerRestarted += () => _manager.OnExplorerRestarted();
         _messages.ShowPanelRequested += () => _tray.ShowPanel();
+        _messages.ExitRequested += ExitApp;
         var hotkeys = new HotkeyService(_messages, _store, () => _manager.ToggleAll(), () => _tray.ShowPanel());
         hotkeys.RegisterAll();
 
