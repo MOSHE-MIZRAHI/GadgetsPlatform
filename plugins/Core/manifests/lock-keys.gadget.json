@@ -1,0 +1,19 @@
+{
+  "id": "lock-keys",
+  "name": "מקשי נעילה",
+  "description": "האם Caps Lock, Num Lock ו-Scroll Lock דולקים",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🔠",
+  "category": "מערכת וחומרה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.SysTools.LockKeysGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 230,
+  "defaultHeight": 90,
+  "minWidth": 184,
+  "minHeight": 72,
+  "allowMultiple": false,
+  "permissions": []
+}

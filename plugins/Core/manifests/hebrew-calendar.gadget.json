@@ -1,0 +1,19 @@
+{
+  "id": "hebrew-calendar",
+  "name": "לוח שנה עברי",
+  "description": "לוח חודשי עם תאריך עברי, חגים ומועדים",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "📅",
+  "category": "פרודוקטיביות וטקסט",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Time.HebrewCalendarGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 260,
+  "defaultHeight": 260,
+  "minWidth": 208,
+  "minHeight": 208,
+  "allowMultiple": false,
+  "permissions": []
+}

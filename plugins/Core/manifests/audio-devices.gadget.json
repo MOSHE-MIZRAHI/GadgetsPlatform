@@ -1,0 +1,21 @@
+{
+  "id": "audio-devices",
+  "name": "התקני שמע",
+  "description": "בחירת רמקולים ומיקרופון ברירת מחדל, והשתקת מיקרופון",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🎧",
+  "category": "מדיה ושמע",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Audio.AudioDevicesGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 260,
+  "defaultHeight": 210,
+  "minWidth": 208,
+  "minHeight": 168,
+  "allowMultiple": false,
+  "permissions": [
+    "audio"
+  ]
+}

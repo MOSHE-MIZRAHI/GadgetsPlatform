@@ -1,0 +1,21 @@
+{
+  "id": "uptime",
+  "name": "זמן פעילות ועדכונים",
+  "description": "כמה זמן המחשב דולק והאם עדכון מחכה להפעלה מחדש",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "⏱",
+  "category": "מערכת וחומרה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.SysTools.UptimeGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 240,
+  "defaultHeight": 160,
+  "minWidth": 192,
+  "minHeight": 128,
+  "allowMultiple": false,
+  "permissions": [
+    "power"
+  ]
+}

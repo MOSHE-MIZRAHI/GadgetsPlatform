@@ -1,0 +1,19 @@
+{
+  "id": "world-clock",
+  "name": "שעון עולמי",
+  "description": "השעה בכמה ערים במקביל, עם יום/לילה והפרש שעות",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🌍",
+  "category": "פרודוקטיביות וטקסט",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Time.WorldClockGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 240,
+  "defaultHeight": 170,
+  "minWidth": 192,
+  "minHeight": 136,
+  "allowMultiple": true,
+  "permissions": []
+}

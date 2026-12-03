@@ -1,0 +1,19 @@
+{
+  "id": "countdown",
+  "name": "ספירה לאחור",
+  "description": "כמה ימים נשארו לאירוע: חופשה, חג, יום הולדת",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "⏳",
+  "category": "פרודוקטיביות וטקסט",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Time.CountdownGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 220,
+  "defaultHeight": 140,
+  "minWidth": 176,
+  "minHeight": 112,
+  "allowMultiple": true,
+  "permissions": []
+}

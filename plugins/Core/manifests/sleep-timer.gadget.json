@@ -1,0 +1,21 @@
+{
+  "id": "sleep-timer",
+  "name": "כיבוי מתוזמן",
+  "description": "שינה, כיבוי או נעילה של המחשב בעוד זמן שבוחרים",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🌙",
+  "category": "מערכת וחומרה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Time.SleepTimerGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 250,
+  "defaultHeight": 170,
+  "minWidth": 200,
+  "minHeight": 136,
+  "allowMultiple": false,
+  "permissions": [
+    "power"
+  ]
+}

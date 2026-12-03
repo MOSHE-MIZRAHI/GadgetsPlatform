@@ -1,0 +1,23 @@
+{
+  "id": "presentation-mode",
+  "name": "מצב מצגת",
+  "description": "לחיצה אחת: מסתיר בועות ואייקונים, משתיק ומונע כיבוי מסך",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🎤",
+  "category": "תצוגה וכלים חזותיים",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Desk.PresentationModeGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 230,
+  "defaultHeight": 150,
+  "minWidth": 184,
+  "minHeight": 120,
+  "allowMultiple": false,
+  "permissions": [
+    "display",
+    "audio",
+    "power"
+  ]
+}

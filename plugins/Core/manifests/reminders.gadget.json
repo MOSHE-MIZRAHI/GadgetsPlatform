@@ -1,0 +1,19 @@
+{
+  "id": "reminders",
+  "name": "תזכורות",
+  "description": "תזכורת בעוד כמה דקות או בשעה מסוימת, בחלון קופץ",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🔔",
+  "category": "פרודוקטיביות וטקסט",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Time.RemindersGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 240,
+  "defaultHeight": 200,
+  "minWidth": 192,
+  "minHeight": 160,
+  "allowMultiple": false,
+  "permissions": []
+}
