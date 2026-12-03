@@ -10,6 +10,7 @@ namespace Gadgets.Plugins.Core.Monitor;
 /// <summary>
 /// כרטיס מסך וטמפרטורות: עומס GPU בטבעת, טמפרטורת GPU וטמפרטורת מעבד.
 /// הדגימה כל 2 שניות; קריאת טמפרטורות (WMI) רצה ברקע כל 6 שניות כדי לא לעכב את הממשק.
+/// מתחת: גרף טמפרטורות של 6 הדקות האחרונות (כחול = כרטיס מסך, כתום = מעבד).
 /// </summary>
 public sealed class GpuThermalGadget : GadgetBase
 {
@@ -19,10 +20,18 @@ public sealed class GpuThermalGadget : GadgetBase
     private GpuThermals? _sensors;
     private int _tick;
     private bool _tempBusy;
+    private Sparkline _graph = null!;
 
     public override FrameworkElement CreateView()
     {
-        var root = new Grid { Margin = new Thickness(4) };
+        var outer = new DockPanel { Margin = new Thickness(4) };
+        _graph = new Sparkline(60) { Height = 44, Margin = new Thickness(0, 6, 0, 0), ToolTip = "טמפרטורות ב-6 הדקות האחרונות\nכחול: כרטיס מסך · כתום: מעבד" };
+        _graph.AddSeries(Ui.Accent);
+        _graph.AddSeries(Ui.Warn);
+        DockPanel.SetDock(_graph, Dock.Bottom);
+        outer.Children.Add(_graph);
+        var root = new Grid();
+        outer.Children.Add(root);
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
 
@@ -40,7 +49,7 @@ public sealed class GpuThermalGadget : GadgetBase
         _timer.Tick += (_, _) => Sample();
         _timer.Start();
         Sample();
-        return root;
+        return outer;
     }
 
     private static TextBlock TempRow(Panel parent, string label)
@@ -73,6 +82,8 @@ public sealed class GpuThermalGadget : GadgetBase
                     var (gpu, cpu) = t.Result;
                     Show(_gpuTemp, gpu);
                     Show(_cpuTemp, cpu);
+                    _graph.Push(0, gpu);
+                    _graph.Push(1, cpu);
                 }, TaskScheduler.FromCurrentSynchronizationContext());
         }
     }

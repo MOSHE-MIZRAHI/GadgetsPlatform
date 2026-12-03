@@ -1,7 +1,7 @@
 {
   "id": "gpu-thermals",
   "name": "כרטיס מסך וטמפרטורות",
-  "description": "עומס כרטיס המסך, טמפרטורת כרטיס מסך וטמפרטורת מעבד",
+  "description": "עומס כרטיס המסך, טמפרטורת כרטיס מסך ומעבד, וגרף טמפרטורות",
   "version": "1.0.0",
   "author": "Gadgets Platform",
   "icon": "🌡",
@@ -11,9 +11,9 @@
   "className": "Gadgets.Plugins.Core.Monitor.GpuThermalGadget",
   "sdkVersion": "1.0",
   "defaultWidth": 250,
-  "defaultHeight": 140,
+  "defaultHeight": 195,
   "minWidth": 220,
-  "minHeight": 130,
+  "minHeight": 180,
   "allowMultiple": false,
   "permissions": [
     "system.performance"

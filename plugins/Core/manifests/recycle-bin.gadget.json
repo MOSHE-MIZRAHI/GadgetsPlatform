@@ -1,0 +1,21 @@
+{
+  "id": "recycle-bin",
+  "name": "סל מחזור",
+  "description": "כמה יש בסל, פתיחה וריקון בטוח, וגרירת קבצים למחיקה",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🗑",
+  "category": "מערכת וחומרה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.SysTools.RecycleBinGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 230,
+  "defaultHeight": 110,
+  "minWidth": 184,
+  "minHeight": 88,
+  "allowMultiple": false,
+  "permissions": [
+    "filesystem"
+  ]
+}

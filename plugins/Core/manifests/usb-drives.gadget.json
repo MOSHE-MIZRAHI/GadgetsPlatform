@@ -1,0 +1,21 @@
+{
+  "id": "usb-drives",
+  "name": "התקני USB",
+  "description": "דיסקים חיצוניים מחוברים, נפח פנוי והוצאה בטוחה",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🔌",
+  "category": "מערכת וחומרה",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.SysTools.UsbDrivesGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 250,
+  "defaultHeight": 150,
+  "minWidth": 200,
+  "minHeight": 120,
+  "allowMultiple": false,
+  "permissions": [
+    "filesystem"
+  ]
+}

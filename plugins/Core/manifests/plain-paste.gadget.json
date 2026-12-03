@@ -1,0 +1,21 @@
+{
+  "id": "plain-paste",
+  "name": "הדבקה נקייה",
+  "description": "מסיר עיצוב מטקסט שהועתק ומדביק טקסט נקי",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🧼",
+  "category": "פרודוקטיביות וטקסט",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Tools.PlainPasteGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 200,
+  "defaultHeight": 140,
+  "minWidth": 160,
+  "minHeight": 112,
+  "allowMultiple": false,
+  "permissions": [
+    "clipboard"
+  ]
+}
