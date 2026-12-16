@@ -473,11 +473,14 @@ public partial class BubbleWindow : Window
     /// <summary>שינוי קנה מידה (מהידית או מהמחוון). save=false בזמן גרירה.</summary>
     internal void SetScale(double scale, bool save)
     {
+        var before = State.Scale;
         State.Scale = Math.Round(Math.Clamp(scale, MinScale, MaxScale), 3);
         if (!_settingsOpen) ApplySize();
         if (save)
         {
-            _mgr.Store.RequestSave();
+            // שמירה מיידית (ולא בעוד חצי שנייה), כדי שהגודל לא יאבד אם התוכנה נסגרת או המחשב מופעל מחדש מיד אחרי
+            if (Math.Abs(before - State.Scale) > 0.001) Logger.Info($"גודל הבועה {State.GadgetId} ({State.InstanceId}): {before:0.##} ← {State.Scale:0.##}");
+            _mgr.Store.SaveNow();
             Dispatcher.BeginInvoke(KeepOnScreen, DispatcherPriority.Background);
         }
     }
@@ -781,11 +784,11 @@ public partial class BubbleWindow : Window
         BuildBehaviorOptions();
         GadgetOptionsSection.Visibility = GadgetOptionsPanel.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         DisarmRemove();
+        SizeSlider.Value = Math.Round(CurrentScale * 100);
+        SizeValue.Text = $"{SizeSlider.Value:0}%";
         _uiInit = false;
 
         // אם הבועה קטנה מדי ללוח, מגדילים אותה זמנית ומחזירים בסגירה
-        SizeSlider.Value = Math.Round(CurrentScale * 100);
-        SizeValue.Text = $"{SizeSlider.Value:0}%";
         // זוכרים איפה הבועה הייתה, כדי להחזיר אותה בדיוק לשם בסגירת ההגדרות
         _beforeSettings = PixelRect;
         _movedWhileSettingsOpen = false;
@@ -877,7 +880,7 @@ public partial class BubbleWindow : Window
     {
         if (OpacityValue is null) return; // נקרא כבר בזמן InitializeComponent
         OpacityValue.Text = $"{e.NewValue:0}%";
-        if (_uiInit) return;
+        if (_uiInit || !_settingsOpen) return;
         State.IdleOpacity = Math.Clamp(e.NewValue / 100.0, 0.2, 1.0);
         _mgr.Store.RequestSave();
     }
@@ -894,7 +897,9 @@ public partial class BubbleWindow : Window
     {
         if (SizeValue is null) return;
         SizeValue.Text = $"{e.NewValue:0}%";
-        if (_uiInit) return;
+        // רק שינוי שהמשתמש עשה בלוח ההגדרות הפתוח. אירועים שקופצים בזמן יצירת החלון
+        // (למשל כשהמחוון מקבל את הערך המינימלי) לא אמורים לשנות את הגודל השמור
+        if (_uiInit || !_settingsOpen || !SizeSlider.IsLoaded) return;
         // הלוח פתוח, אז הגודל יוחל בסגירה; שומרים כבר עכשיו
         SetScale(e.NewValue / 100.0, save: true);
     }

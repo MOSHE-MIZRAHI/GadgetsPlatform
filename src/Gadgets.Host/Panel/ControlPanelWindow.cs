@@ -193,7 +193,7 @@ internal sealed class ControlPanelWindow : Window
             _tray.ShowBalloon(Loc.Format("Tray_PluginsReloaded", _mgr.Catalog.All.Count, _mgr.Catalog.Errors.Count));
         }));
         tools.Children.Add(Button(Loc.Get("Tray_OpenPluginsFolder"), () => OpenPath(PluginCatalog.UserDirectory, isFolder: true)));
-        tools.Children.Add(Button(Loc.Get("Panel_NewGroup"), () => { _groupBuilder = !_groupBuilder; Navigate("gadgets"); }, accent: _groupBuilder));
+        tools.Children.Add(Button(Loc.Get("Panel_NewGroup"), () => { if (_editGroup != null) { _editGroup = null; _groupPick.Clear(); _groupBuilder = true; } else _groupBuilder = !_groupBuilder; Navigate("gadgets"); }, accent: _groupBuilder && _editGroup == null));
         if (_mgr.BubbleCount > 0)
             tools.Children.Add(ConfirmButton(Loc.Get("Panel_RemoveAll"), () => { _mgr.RemoveAllBubbles(); Navigate("gadgets"); }));
         page.Children.Add(tools);
@@ -403,12 +403,15 @@ internal sealed class ControlPanelWindow : Window
     private bool _groupBuilder;
     private readonly List<string> _groupPick = [];
     private string _groupLayout = GroupLayouts.Row;
+    private BubbleWindow? _editGroup; // בועה משולבת שנמצאת בעריכה (null = יצירת חדשה)
 
     /// <summary>בונה בועה משולבת: בחירת 2 עד 12 גאדג'טים וצורת תצוגה.</summary>
     private UIElement GroupBuilder()
     {
         var stack = new StackPanel();
-        stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_NewGroup"), FontSize = 15, FontWeight = FontWeights.SemiBold });
+        if (_editGroup != null && !_mgr.Groups.Contains(_editGroup)) _editGroup = null;
+        var editing = _editGroup?.State.Members?.Select(m => m.GadgetId).ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
+        stack.Children.Add(new TextBlock { Text = Loc.Get(_editGroup != null ? "Panel_EditGroup" : "Panel_NewGroup"), FontSize = 15, FontWeight = FontWeights.SemiBold });
         stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_GroupPick"), FontSize = 12.5, Foreground = Subtle(), Margin = new Thickness(0, 4, 0, 10), TextWrapping = TextWrapping.Wrap });
 
         _groupPick.RemoveAll(id => _mgr.Catalog.Find(id) is null);
@@ -425,7 +428,7 @@ internal sealed class ControlPanelWindow : Window
         foreach (var p in _mgr.Catalog.All.OrderBy(p => p.Manifest.Category).ThenBy(p => p.Manifest.Name))
         {
             var m = p.Manifest;
-            var blocked = !m.AllowMultiple && _mgr.IsGadgetOpen(m.Id);
+            var blocked = !m.AllowMultiple && _mgr.IsGadgetOpen(m.Id) && !editing.Contains(m.Id);
             var cb = new CheckBox
             {
                 Content = $"{(m.Icon.Length <= 4 ? m.Icon : "◻")} {m.Name}",
@@ -464,17 +467,19 @@ internal sealed class ControlPanelWindow : Window
         stack.Children.Add(layout);
 
         var buttons = new WrapPanel();
-        create = Button(Loc.Get("Panel_GroupCreate"), () =>
+        create = Button(Loc.Get(_editGroup != null ? "Panel_GroupSave" : "Panel_GroupCreate"), () =>
         {
             if (_groupPick.Count < 2) return;
-            _mgr.AddGroup(_groupPick.ToList(), _groupLayout);
+            if (_editGroup != null) _mgr.UpdateGroup(_editGroup, _groupPick.ToList(), _groupLayout);
+            else _mgr.AddGroup(_groupPick.ToList(), _groupLayout);
             _groupPick.Clear();
             _groupBuilder = false;
+            _editGroup = null;
             Navigate("gadgets");
         }, accent: true);
         create.IsEnabled = _groupPick.Count >= 2;
         buttons.Children.Add(create);
-        buttons.Children.Add(Button(Loc.Get("Bubble_Close"), () => { _groupBuilder = false; Navigate("gadgets"); }));
+        buttons.Children.Add(Button(Loc.Get("Bubble_Close"), () => { _groupBuilder = false; if (_editGroup != null) { _editGroup = null; _groupPick.Clear(); } Navigate("gadgets"); }));
         stack.Children.Add(buttons);
         var card = Card(stack);
         card.Margin = new Thickness(0, 0, 14, 18);
@@ -505,6 +510,15 @@ internal sealed class ControlPanelWindow : Window
             var buttons = new WrapPanel();
             var bubble = g;
             buttons.Children.Add(Button(Loc.Get("Panel_Show"), () => { if (_mgr.IsHiddenByUser) _mgr.ShowAll(); bubble.Flash(); }));
+            buttons.Children.Add(Button(Loc.Get("Panel_GroupEdit"), () =>
+            {
+                _editGroup = bubble;
+                _groupPick.Clear();
+                _groupPick.AddRange(bubble.State.Members!.Select(x => x.GadgetId));
+                _groupLayout = bubble.State.GroupLayout ?? GroupLayouts.Row;
+                _groupBuilder = true;
+                Navigate("gadgets");
+            }));
             buttons.Children.Add(ConfirmButton(Loc.Get("Panel_Remove"), () => _mgr.RemoveBubble(bubble)));
             stack.Children.Add(buttons);
             wrap.Children.Add(Card(stack, width: 268));

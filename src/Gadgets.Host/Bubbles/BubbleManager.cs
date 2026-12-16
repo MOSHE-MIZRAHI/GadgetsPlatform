@@ -134,6 +134,32 @@ internal sealed class BubbleManager : IDisposable
     /// <summary>האם גאדג'ט פתוח כרגע באיזושהי בועה (רגילה או משולבת).</summary>
     public bool IsGadgetOpen(string gadgetId) => _bubbles.Any(b => b.ContainsGadget(gadgetId));
 
+    /// <summary>
+    /// עריכת בועה משולבת קיימת: מוסיפים/מסירים גאדג'טים ומשנים צורה. גאדג'טים שנשארים שומרים
+    /// על ההגדרות שלהם (אותו InstanceId), והבועה נשארת באותו מקום ובאותו גודל.
+    /// </summary>
+    public void UpdateGroup(BubbleWindow w, IReadOnlyList<string> gadgetIds, string layout)
+    {
+        if (!w.IsGroup || w.State.Members is null) return;
+        var ids = gadgetIds.Where(id => Catalog.Find(id) != null).Distinct(StringComparer.OrdinalIgnoreCase).Take(GroupLayouts.MaxMembers).ToList();
+        if (ids.Count < 2) return;
+        if (!GroupLayouts.All.Contains(layout)) layout = GroupLayouts.Row;
+        if (ids.Count > GroupLayouts.MaxInLine && layout is GroupLayouts.Row or GroupLayouts.Column) layout = GroupLayouts.Grid;
+        var old = w.State.Members;
+        var members = ids.Select(id =>
+            old.FirstOrDefault(m => m.GadgetId.Equals(id, StringComparison.OrdinalIgnoreCase))
+            ?? new GroupMember { GadgetId = Catalog.Find(id)!.Manifest.Id, InstanceId = Guid.NewGuid().ToString("N")[..12] }).ToList();
+        var state = w.State;
+        w.FlushState();
+        w.CloseByHost(deleteSettings: false);
+        _bubbles.Remove(w);
+        state.Members = members;
+        state.GroupLayout = layout;
+        state.ActiveIndex = 0;
+        Store.SaveNow();
+        Spawn(state);
+    }
+
     /// <summary>כל הבועות המשולבות שעל המסך.</summary>
     public IEnumerable<BubbleWindow> Groups => _bubbles.Where(b => b.IsGroup);
 
