@@ -1,0 +1,22 @@
+{
+  "id": "prutah-value",
+  "name": "שווי פרוטה",
+  "description": "שווי פרוטה בשקלים לפי מחיר הכסף ושער הדולר, גר\"א/חזו\"א, מע\"מ ומחשבון פרוטות",
+  "version": "1.0.0",
+  "author": "Gadgets Platform",
+  "icon": "🪙",
+  "category": "רשת וכלים",
+  "type": "dotnet",
+  "entry": "Gadgets.Plugins.Core.dll",
+  "className": "Gadgets.Plugins.Core.Net.PrutahGadget",
+  "sdkVersion": "1.0",
+  "defaultWidth": 270,
+  "defaultHeight": 300,
+  "minWidth": 230,
+  "minHeight": 270,
+  "maxHeight": 400,
+  "allowMultiple": false,
+  "permissions": [
+    "network"
+  ]
+}
