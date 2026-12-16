@@ -11,35 +11,39 @@ namespace Gadgets.Plugins.Core.Net;
 
 /// <summary>
 /// שווי פרוטה: שווי פרוטה אחת בשקלים לפי מחיר הכסף הטהור (XAG) ושער הדולר, בזמן אמת.
-/// פרוטה = חצי שעורה כסף: 0.025 גרם (שקל 19.2 גרם / 768), או 0.029 גרם לשיטת החזו"א.
+/// פרוטה = חצי שעורה כסף טהור = 1/40 גרם (0.025 גרם), לשיטת החזו"א, ובהסכמת הגר"ח נאה (שו"ע חו"מ פח, א).
+/// מצבי מחיר: בורסה (שער עולמי), +מע"מ 18%, או קמעונאי לפי שיטת החישוב של "יתד נאמן"
+/// (תוספת 39.5% שכוללת מע"מ ועמלות, ועוד 12% לסוחר; מותאם למע"מ 18%). רוב הפוסקים: לרוב הדינים המחיר הגבוה.
 /// המחירים מתעדכנים כל 45 דקות (ובלחיצה), ונשמרים כדי שהבועה תציג ערכים גם בלי חיבור.
 /// </summary>
 public sealed class PrutahGadget : GadgetBase
 {
-    private const double OunceGrams = 31.1034768, Vat = 0.18;
+    private const double OunceGrams = 31.1034768, Weight = 0.025, Vat = 0.18;
+    /// <summary>מקדם קמעונאי: 1.395 (כולל מע"מ 17% בזמנו) מותאם ל-18%, כפול 1.12.</summary>
+    private const double Retail = 1.395 / 1.17 * 1.18 * 1.12;
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     private double? _xagUsd, _usdIls;
     private DateTime? _updated;
-    private bool _chazonIsh, _vat, _busy;
+    private int _mode; // 0 בורסה, 1 +מע"מ, 2 קמעונאי
+    private bool _busy;
 
     private TextBlock _big = null!, _sub = null!, _rates = null!, _calcOut = null!;
-    private Button _opinion = null!, _vatBtn = null!;
+    private Button _modeBtn = null!;
     private StackPanel _multiples = null!;
     private TextBox _calc = null!;
     private bool _calcIsShekel = true;
     private Button _calcMode = null!;
     private DispatcherTimer _timer = null!;
 
-    private double Weight => _chazonIsh ? 0.029 : 0.025;
+    private double Factor => _mode switch { 1 => 1 + Vat, 2 => Retail, _ => 1 };
 
     /// <summary>שווי פרוטה אחת בשקלים, או null אם עדיין אין מחירים.</summary>
-    private double? PrutahIls => _xagUsd is double x && _usdIls is double r ? x / OunceGrams * Weight * r * (_vat ? 1 + Vat : 1) : null;
+    private double? PrutahIls => _xagUsd is double x && _usdIls is double r ? x / OunceGrams * Weight * r * Factor : null;
 
     public override FrameworkElement CreateView()
     {
-        _chazonIsh = Context.Settings.Get("chazonIsh", false);
-        _vat = Context.Settings.Get("vat", false);
+        _mode = Context.Settings.Get("priceMode", Context.Settings.Get("vat", false) ? 1 : 0);
         _xagUsd = Context.Settings.Get<double?>("xag", null);
         _usdIls = Context.Settings.Get<double?>("usdIls", null);
         var upd = Context.Settings.Get("updated", "");
@@ -65,16 +69,13 @@ public sealed class PrutahGadget : GadgetBase
         more.Children.Add(_rates);
 
         var toggles = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-        _opinion = Ui.NoDrag(Ui.Chip(""));
-        _opinion.ToolTip = "גר\"א: 0.025 גרם (שקל 19.2 גרם) · חזו\"א: 0.029 גרם (שקל 22.4 גרם)";
-        _opinion.Click += (_, _) => { _chazonIsh = !_chazonIsh; Context.Settings.Set("chazonIsh", _chazonIsh); Refresh(); };
-        _vatBtn = Ui.NoDrag(Ui.Chip(""));
-        _vatBtn.ToolTip = "הוספת מע\"מ 18% (שווי קמעונאי של כסף)";
-        _vatBtn.Click += (_, _) => { _vat = !_vat; Context.Settings.Set("vat", _vat); Refresh(); };
+        _modeBtn = Ui.NoDrag(Ui.Chip(""));
+        _modeBtn.ToolTip = "בורסה: מחיר עולמי בלבד · +מע\"מ: תוספת 18% · קמעונאי: כמו שמפרסם \"יתד נאמן\" (המחיר הגבוה, לרוב הדינים)";
+        _modeBtn.Click += (_, _) => { _mode = (_mode + 1) % 3; Context.Settings.Set("priceMode", _mode); Refresh(); };
         var reload = Ui.NoDrag(Ui.Chip("⟳"));
         reload.ToolTip = "עדכון המחירים עכשיו";
         reload.Click += async (_, _) => await Load();
-        toggles.Children.Add(_opinion); toggles.Children.Add(_vatBtn); toggles.Children.Add(reload);
+        toggles.Children.Add(_modeBtn); toggles.Children.Add(reload);
         more.Children.Add(toggles);
 
         _multiples = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
@@ -164,23 +165,22 @@ public sealed class PrutahGadget : GadgetBase
 
     // ---------- תצוגה ----------
 
+    private string ModeName => _mode switch { 1 => "+מע\"מ", 2 => "קמעונאי", _ => "בורסה" };
+
     private static string Shekel(double v) => v < 1 ? $"{v * 100:0.##} אג'" : $"₪{v:N2}";
 
     private void Refresh()
     {
         var p = PrutahIls;
         _big.Text = p is double v ? $"₪{v:0.000}  ·  {v * 100:0.#} אג'" : "אין עדיין מחיר";
-        var opinion = _chazonIsh ? "חזו\"א" : "גר\"א";
         var stale = _updated is DateTime u && DateTime.Now - u > TimeSpan.FromHours(2);
-        _sub.Text = $"פרוטה אחת · {opinion} {Weight:0.000} גר'{(_vat ? " · כולל מע\"מ" : "")}"
+        _sub.Text = $"פרוטה אחת · 0.025 גר' כסף · {ModeName}"
             + (_updated is DateTime d ? $" · {(stale ? "⚠ " : "")}עודכן {d:dd/MM HH:mm}" : "");
         Ui.Paint(_sub, TextBlock.ForegroundProperty, stale ? Ui.Warn : Ui.Subtle);
 
         if (_xagUsd is double x && _usdIls is double r)
             _rates.Text = $"כסף ${x:N2}/אונקיה · ₪{x / OunceGrams * r:N2}/גרם · דולר ₪{r:0.000}";
-        ((TextBlock)_opinion.Content).Text = _chazonIsh ? "⚖ חזו\"א 0.029" : "⚖ גר\"א 0.025";
-        ((TextBlock)_vatBtn.Content).Text = _vat ? "✓ +מע\"מ" : "+מע\"מ";
-        _vatBtn.Opacity = _vat ? 1 : 0.55;
+        ((TextBlock)_modeBtn.Content).Text = "💲 " + ModeName;
 
         _multiples.Children.Clear();
         foreach (var (n, label) in new[] { (1, "פרוטה · קידושין, גזל, השבה"), (2, "שתי פרוטות · טענה והודאה"), (5, "חמש פרוטות · מעילה, הקדש") })
