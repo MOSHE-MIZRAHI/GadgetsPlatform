@@ -124,7 +124,7 @@ internal sealed class UpdateWindow : Window
             }
             if (p.BytesPerSecond > 0)
             {
-                var speed = p.BytesPerSecond >= 1048576 ? $"{p.BytesPerSecond / 1048576:0.0} MB/s" : $"{p.BytesPerSecond / 1024:0} KB/s";
+                var speed = p.BytesPerSecond >= 1048576 ? $"{p.BytesPerSecond / 1048576:0.0} מ״ב לשנייה" : $"{p.BytesPerSecond / 1024:0} ק״ב לשנייה";
                 var eta = p.Total > 0 ? Math.Max(0, (p.Total - p.Received) / p.BytesPerSecond) : -1;
                 _speed.Text = eta >= 0 ? Loc.Format("Update_Speed", speed, Eta(eta)) : speed;
             }
