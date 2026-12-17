@@ -79,7 +79,7 @@
   <data name="Panel_Search" xml:space="preserve"><value>חיפוש גאדג'ט לפי שם או תיאור</value></data>
   <data name="Panel_ClearSearch" xml:space="preserve"><value>ניקוי</value></data>
   <data name="Panel_GroupOrder" xml:space="preserve"><value>הסדר בבועה</value></data>
-  <data name="Panel_GroupOrderHint" xml:space="preserve"><value>גוררים שורה למקום הרצוי, או משתמשים בחצים. הראשון מופיע ראשון: מימין בשורה, למעלה בעמודה, ראשון ברשת, הגדול בצורת "ראשי וקטנים" והלשונית הראשונה.</value></data>
+  <data name="Panel_GroupOrderHint" xml:space="preserve"><value>גוררים שורה למקום הרצוי (החצים מופיעים כשהעכבר על השורה). הראשון מופיע ראשון: מימין בשורה, למעלה בעמודה, ראשון ברשת, הגדול בצורת "ראשי וקטנים" והלשונית הראשונה.</value></data>
   <data name="Panel_GroupOrderEmpty" xml:space="preserve"><value>עדיין לא נבחרו גאדג׳טים.</value></data>
   <data name="Panel_MoveUp" xml:space="preserve"><value>הזזה קודימה</value></data>
   <data name="Panel_MoveDown" xml:space="preserve"><value>הזזה אחורה</value></data>

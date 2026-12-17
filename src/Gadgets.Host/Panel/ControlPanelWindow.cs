@@ -490,8 +490,7 @@ internal sealed class ControlPanelWindow : Window
         {
             for (var i = 0; i < orderRows.Count; i++)
             {
-                if (i == target && target != dragFrom) orderRows[i].SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
-                else orderRows[i].Background = Brushes.Transparent;
+                orderRows[i].SetResourceReference(Border.BackgroundProperty, i == target && target != dragFrom ? "AccentSoftBrush" : "ControlFill");
             }
         }
         order.AllowDrop = true;
@@ -527,21 +526,30 @@ internal sealed class ControlPanelWindow : Window
                 var gm = _mgr.Catalog.Find(_groupPick[i])?.Manifest;
                 if (gm is null) continue;
                 var idx = i;
-                // סדר הילדים ב-RTL: ידית הגרירה, החיצים ואז הטקסט, כך שהכפתורים צמודים מימין לטקסט
-                var line = new StackPanel { Orientation = Orientation.Horizontal };
-                var handle = new TextBlock { Text = "⠿", FontSize = 16, Foreground = Subtle(), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 0), Cursor = System.Windows.Input.Cursors.SizeAll, ToolTip = Loc.Get("Panel_DragHint") };
-                line.Children.Add(handle);
+                // כרטיס נקי: ידית גרירה, מספר בעיגול ושם. החצים מופיעים בקצה השורה רק כשהעכבר עליה
+                var line = new DockPanel { LastChildFill = true };
                 var up = Button("▲", () => { (_groupPick[idx - 1], _groupPick[idx]) = (_groupPick[idx], _groupPick[idx - 1]); RenderOrder(); });
                 var down = Button("▼", () => { (_groupPick[idx + 1], _groupPick[idx]) = (_groupPick[idx], _groupPick[idx + 1]); RenderOrder(); });
                 up.ToolTip = Loc.Get("Panel_MoveUp"); down.ToolTip = Loc.Get("Panel_MoveDown");
-                // בשורה הראשונה רק "למטה", באחרונה רק "למעלה" (המקום נשמר כדי שהשורות יישארו מיושרות)
-                up.Visibility = i > 0 ? Visibility.Visible : Visibility.Hidden;
-                down.Visibility = i < _groupPick.Count - 1 ? Visibility.Visible : Visibility.Hidden;
-                up.Padding = down.Padding = new Thickness(10, 2, 10, 2);
-                up.Margin = down.Margin = new Thickness(0, 0, 4, 0);
-                line.Children.Add(up); line.Children.Add(down);
-                line.Children.Add(new TextBlock { Text = $"{i + 1}. {(gm.Icon.Length <= 4 ? gm.Icon : "◻")} {gm.Name}", FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), MaxWidth = 300, TextTrimming = TextTrimming.CharacterEllipsis });
-                var row = new Border { Child = line, CornerRadius = new CornerRadius(8), Padding = new Thickness(2, 3, 2, 3), Margin = new Thickness(0, 0, 0, 2), Background = Brushes.Transparent, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left };
+                up.Padding = down.Padding = new Thickness(8, 0, 8, 0);
+                up.FontSize = down.FontSize = 10.5;
+                up.Margin = down.Margin = new Thickness(4, 0, 0, 0);
+                var arrows = new StackPanel { Orientation = Orientation.Horizontal, Opacity = 0, VerticalAlignment = VerticalAlignment.Center };
+                if (i > 0) arrows.Children.Add(up);
+                if (i < _groupPick.Count - 1) arrows.Children.Add(down);
+                DockPanel.SetDock(arrows, Dock.Right); // ב-RTL: Right = קצה השורה (שמאל)
+                line.Children.Add(arrows);
+                var start = new StackPanel { Orientation = Orientation.Horizontal };
+                start.Children.Add(new TextBlock { Text = "⠿", FontSize = 16, Foreground = Subtle(), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0), Cursor = System.Windows.Input.Cursors.SizeAll, ToolTip = Loc.Get("Panel_DragHint") });
+                var badge = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = (i + 1).ToString(), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                badge.SetResourceReference(Border.BackgroundProperty, "TrackBrush");
+                start.Children.Add(badge);
+                start.Children.Add(new TextBlock { Text = $"{(gm.Icon.Length <= 4 ? gm.Icon : "◻")} {gm.Name}", FontSize = 13, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+                line.Children.Add(start);
+                var row = new Border { Child = line, CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 5), Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Cursor = System.Windows.Input.Cursors.Hand };
+                row.SetResourceReference(Border.BackgroundProperty, "ControlFill");
+                row.MouseEnter += (_, _) => arrows.Opacity = 1;
+                row.MouseLeave += (_, _) => arrows.Opacity = 0;
                 System.Windows.Point? press = null;
                 row.PreviewMouseLeftButtonDown += (_, e) => { if (e.OriginalSource is not DependencyObject d || !IsInsideButton(d, row)) press = e.GetPosition(order); };
                 row.PreviewMouseLeftButtonUp += (_, _) => press = null;
