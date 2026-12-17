@@ -201,11 +201,7 @@ internal sealed class ControlPanelWindow : Window
         if (_mgr.Groups.Any()) page.Children.Add(GroupList());
 
         // חיפוש חי לפי שם ותיאור (בלי לבנות את העמוד מחדש, כדי שהתיבה לא תאבד את הפוקוס)
-        var search = new TextBox { Text = _search, FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6), MinWidth = 320, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left };
-        var searchHint = new TextBlock { Text = "🔎 " + Loc.Get("Panel_Search"), FontSize = 13, Foreground = Subtle(), IsHitTestVisible = false, Margin = new Thickness(12, 7, 12, 0) };
-        var searchBox = new Grid { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
-        searchBox.Children.Add(RoundInput(search));
-        searchBox.Children.Add(searchHint);
+        var (searchBox, search) = SearchField(_search, Loc.Get("Panel_Search"));
         page.Children.Add(searchBox);
 
         // חמש קטגוריות קבועות בלשוניות; קטגוריות של תוספים חיצוניים מצטרפות אחריהן
@@ -256,7 +252,6 @@ internal sealed class ControlPanelWindow : Window
         void Filter()
         {
             _search = search.Text;
-            searchHint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             var q = search.Text.Trim();
             var any = false;
             foreach (var (header, wrap, cards) in sections)
@@ -423,8 +418,11 @@ internal sealed class ControlPanelWindow : Window
         };
         limitError.SetResourceReference(TextBlock.ForegroundProperty, "DangerBrush");
         stack.Children.Add(limitError);
+        var (groupSearchBox, groupSearch) = SearchField("", Loc.Get("Panel_Search"));
+        stack.Children.Add(groupSearchBox);
         var picks = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         var boxes = new List<CheckBox>();
+        var order = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         foreach (var p in _mgr.Catalog.All.OrderBy(p => p.Manifest.Category).ThenBy(p => p.Manifest.Name))
         {
             var m = p.Manifest;
@@ -453,12 +451,53 @@ internal sealed class ControlPanelWindow : Window
                 limitError.Visibility = Visibility.Collapsed;
                 if (!_groupPick.Contains(id)) _groupPick.Add(id);
                 create.IsEnabled = _groupPick.Count >= 2;
+                RenderOrder();
             };
-            cb.Unchecked += (_, _) => { _groupPick.Remove(id); create.IsEnabled = _groupPick.Count >= 2; if (_groupPick.Count < GroupLayouts.MaxMembers) limitError.Visibility = Visibility.Collapsed; };
+            cb.Unchecked += (_, _) => { _groupPick.Remove(id); create.IsEnabled = _groupPick.Count >= 2; if (_groupPick.Count < GroupLayouts.MaxMembers) limitError.Visibility = Visibility.Collapsed; RenderOrder(); };
+            cb.Tag = m;
             boxes.Add(cb);
             picks.Children.Add(cb);
         }
         stack.Children.Add(picks);
+        groupSearch.TextChanged += (_, _) =>
+        {
+            var q = groupSearch.Text.Trim();
+            foreach (var b in boxes)
+            {
+                var gm = (Gadgets.Sdk.GadgetManifest)b.Tag;
+                b.Visibility = q.Length == 0 || gm.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || gm.Description.Contains(q, StringComparison.OrdinalIgnoreCase)
+                    ? Visibility.Visible : Visibility.Collapsed;
+            }
+        };
+
+        // סדר הגאדג'טים בבועה: הראשון מופיע ראשון (מימין, או למעלה, או כראשי / כלשונית הראשונה)
+        stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_GroupOrder"), FontSize = 13, Margin = new Thickness(0, 0, 0, 2) });
+        stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_GroupOrderHint"), FontSize = 12, Foreground = Subtle(), Margin = new Thickness(0, 0, 0, 6), TextWrapping = TextWrapping.Wrap });
+        stack.Children.Add(order);
+        void RenderOrder()
+        {
+            order.Children.Clear();
+            for (var i = 0; i < _groupPick.Count; i++)
+            {
+                var gm = _mgr.Catalog.Find(_groupPick[i])?.Manifest;
+                if (gm is null) continue;
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4), MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left, LastChildFill = true };
+                var idx = i;
+                var up = Button("▲", () => { (_groupPick[idx - 1], _groupPick[idx]) = (_groupPick[idx], _groupPick[idx - 1]); RenderOrder(); });
+                var down = Button("▼", () => { (_groupPick[idx + 1], _groupPick[idx]) = (_groupPick[idx], _groupPick[idx + 1]); RenderOrder(); });
+                up.ToolTip = Loc.Get("Panel_MoveUp"); down.ToolTip = Loc.Get("Panel_MoveDown");
+                up.IsEnabled = i > 0; down.IsEnabled = i < _groupPick.Count - 1;
+                up.Padding = down.Padding = new Thickness(10, 2, 10, 2);
+                up.Margin = down.Margin = new Thickness(4, 0, 0, 0);
+                DockPanel.SetDock(down, Dock.Right); DockPanel.SetDock(up, Dock.Right);
+                row.Children.Add(down); row.Children.Add(up);
+                row.Children.Add(new TextBlock { Text = $"{i + 1}. {(gm.Icon.Length <= 4 ? gm.Icon : "◻")} {gm.Name}", FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Width = 260, TextTrimming = TextTrimming.CharacterEllipsis });
+                order.Children.Add(row);
+            }
+            if (_groupPick.Count == 0)
+                order.Children.Add(new TextBlock { Text = Loc.Get("Panel_GroupOrderEmpty"), FontSize = 12, Foreground = Subtle() });
+        }
+        RenderOrder();
 
         stack.Children.Add(new TextBlock { Text = Loc.Get("Group_Layout"), FontSize = 13, Margin = new Thickness(0, 0, 0, 6) });
         var layout = Choice("newGroupLayout", _groupLayout,
@@ -881,6 +920,54 @@ internal sealed class ControlPanelWindow : Window
     /// תיבת טקסט בעיצוב הלוח: רקע שקוף-כהה לפי ערכת הנושא, טקסט קריא ופינות מעוגלות
     /// (במקום התיבה הלבנה של Windows).
     /// </summary>
+    /// <summary>
+    /// שורת חיפוש: תיבה מעוגלת בצבעי ערכת הנושא, טקסט עזר כשהיא ריקה, ואיקס קטן בסוף השורה שמנקה הכל.
+    /// </summary>
+    private (Grid box, TextBox input) SearchField(string text, string hint, double minWidth = 320, double maxWidth = 420)
+    {
+        var tb = new TextBox { Text = text, FontSize = 13.5, Padding = new Thickness(8, 6, 30, 6), MinWidth = minWidth, MaxWidth = maxWidth, HorizontalAlignment = HorizontalAlignment.Left };
+        var hintText = new TextBlock { Text = "🔎 " + hint, FontSize = 13, Foreground = Subtle(), IsHitTestVisible = false, Margin = new Thickness(12, 7, 12, 0) };
+        var clear = new Button
+        {
+            Content = "✕", FontSize = 11, Width = 22, Height = 22, Padding = new Thickness(0), Focusable = false,
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, // ב-RTL: Right = סוף השורה (שמאל)
+            Margin = new Thickness(0, 0, 8, 0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = Loc.Get("Panel_ClearSearch"),
+            Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+        };
+        clear.Template = FlatButtonTemplate();
+        clear.SetResourceReference(ForegroundProperty, "SubtleTextBrush");
+        void Sync()
+        {
+            hintText.Visibility = tb.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            clear.Visibility = tb.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        clear.Click += (_, _) => { tb.Clear(); tb.Focus(); };
+        tb.TextChanged += (_, _) => Sync();
+        Sync();
+        var box = new Grid { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
+        var round = RoundInput(tb);
+        box.Children.Add(round);
+        box.Children.Add(hintText);
+        box.Children.Add(clear);
+        return (box, tb);
+    }
+
+    private static ControlTemplate? s_flatButton;
+    private static ControlTemplate FlatButtonTemplate()
+    {
+        if (s_flatButton != null) return s_flatButton;
+        var t = new ControlTemplate(typeof(Button));
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+        var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+        cp.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        cp.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        border.AppendChild(cp);
+        t.VisualTree = border;
+        t.Seal();
+        return s_flatButton = t;
+    }
+
     private static Border RoundInput(TextBox tb)
     {
         tb.Background = Brushes.Transparent;

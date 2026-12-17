@@ -71,8 +71,11 @@ public sealed class ClipboardHistoryGadget : GadgetBase, IHasGadgetOptions
         _search.Margin = new Thickness(0, 0, 0, 6);
         _search.ToolTip = "חיפוש בהיסטוריה";
         _search.TextChanged += (_, _) => Render();
-        DockPanel.SetDock(_search, Dock.Top);
-        root.Children.Add(_search);
+        var searchBox = Ui.Clearable(_search);
+        searchBox.Margin = _search.Margin;
+        _search.Margin = default;
+        DockPanel.SetDock(searchBox, Dock.Top);
+        root.Children.Add(searchBox);
 
         _list = new StackPanel();
         root.Children.Add(Ui.NoDrag(new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly }));

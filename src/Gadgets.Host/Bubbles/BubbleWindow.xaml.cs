@@ -84,6 +84,7 @@ public partial class BubbleWindow : Window
         State = state;
         Plugin = plugin;
         InitializeComponent();
+        Panel.SmoothScroll.Attach(SettingsScroll); // גלילה חלקה בהגדרות הבועה, כמו בלוח הבקרה
 
         var m = plugin?.Manifest;
         _baseWidth = state.Width ?? m?.DefaultWidth ?? 200;

@@ -228,6 +228,49 @@ internal static class Ui
     }
 
     /// <summary>תיבת טקסט בעיצוב הבועה (צבעי ערכת הנושא, בלי מסגרת כבדה).</summary>
+    /// <summary>
+    /// עוטף תיבת חיפוש עם איקס קטן בסוף השורה, שמופיע רק כשיש טקסט ומנקה הכל בלחיצה אחת.
+    /// </summary>
+    public static Grid Clearable(TextBox tb)
+    {
+        var g = new Grid();
+        var p = tb.Padding;
+        tb.Padding = new Thickness(p.Left + (tb.FlowDirection == FlowDirection.RightToLeft ? 20 : 0), p.Top, p.Right + (tb.FlowDirection == FlowDirection.RightToLeft ? 0 : 20), p.Bottom);
+        g.Children.Add(tb);
+        var x = new Button
+        {
+            Content = "✕", FontSize = 10, Width = 18, Height = 18, Padding = new Thickness(0),
+            BorderThickness = new Thickness(0), Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 3, 0), ToolTip = "ניקוי",
+            Focusable = false, Visibility = string.IsNullOrEmpty(tb.Text) ? Visibility.Collapsed : Visibility.Visible,
+            // הצד של סוף השורה: שמאל בעברית, ימין באנגלית
+            HorizontalAlignment = tb.FlowDirection == FlowDirection.RightToLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+            FlowDirection = FlowDirection.LeftToRight,
+        };
+        x.Template = FlatTemplate();
+        x.SetResourceReference(Control.ForegroundProperty, ThemeKeys.SubtleText);
+        x.Click += (_, _) => { tb.Clear(); tb.Focus(); };
+        tb.TextChanged += (_, _) => x.Visibility = tb.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        g.Children.Add(NoDrag(x));
+        return g;
+    }
+
+    private static ControlTemplate? s_flat;
+    private static ControlTemplate FlatTemplate()
+    {
+        if (s_flat != null) return s_flat;
+        var t = new ControlTemplate(typeof(Button));
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+        var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+        cp.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        cp.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        border.AppendChild(cp);
+        t.VisualTree = border;
+        t.Seal();
+        return s_flat = t;
+    }
+
     public static TextBox Input(string text = "", bool multiline = false, bool ltr = false)
     {
         var tb = new TextBox

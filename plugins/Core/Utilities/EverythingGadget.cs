@@ -36,7 +36,7 @@ public sealed class EverythingGadget : GadgetBase
         _input.ToolTip = "הקלידו שם קובץ או תיקייה. אפשר גם תחביר של Everything, למשל ext:pdf";
         _input.TextChanged += (_, _) => { _debounce.Stop(); _debounce.Start(); };
         _input.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter && _list.Children.Count > 0) OpenFirst(); };
-        head.Children.Add(_input);
+        head.Children.Add(Ui.Clearable(_input));
         DockPanel.SetDock(head, Dock.Top);
         root.Children.Add(head);
 
