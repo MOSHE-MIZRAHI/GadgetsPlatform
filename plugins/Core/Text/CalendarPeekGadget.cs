@@ -42,7 +42,7 @@ public sealed partial class CalendarPeekGadget : GadgetBase
         _join = Ui.NoDrag(Ui.Chip("📹 הצטרפות"));
         _join.HorizontalAlignment = HorizontalAlignment.Center;
         _join.Margin = new Thickness(0, 6, 0, 0);
-        _join.Click += (_, _) => { if (_join.Tag is string link) Process.Start(new ProcessStartInfo(link) { UseShellExecute = true }); };
+        _join.Click += (_, _) => { if (_join.Tag is string link) try { Process.Start(new ProcessStartInfo(link) { UseShellExecute = true }); } catch (Exception ex) { Context.Log.Info("פתיחת הקישור נכשלה: " + ex.Message); } };
         root.Children.Add(_join);
 
         _url = Ui.NoDrag(Ui.Input(Context.Settings.Get("ics", ""), ltr: true));

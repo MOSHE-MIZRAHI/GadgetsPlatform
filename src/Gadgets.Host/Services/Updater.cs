@@ -79,36 +79,70 @@ internal static class Updater
         Offer(info, store, manual: false);
     }
 
-    /// <summary>שואל את המשתמש אם לעדכן, ומתקין אם אישר.</summary>
+    /// <summary>מצב ההורדה לחלון ההתקדמות.</summary>
+    public readonly record struct DownloadProgress(long Received, long Total, double BytesPerSecond);
+
+    private static Panel.UpdateWindow? s_window;
+
+    /// <summary>מציג את חלון העדכון (בעברית, עם התקדמות ההורדה).</summary>
     public static void Offer(Info info, SettingsStore store, bool manual)
     {
-        var text = Loc.Format("Update_Available", info.Version, Current)
-                 + (string.IsNullOrWhiteSpace(info.Notes) ? "" : "\n\n" + info.Notes.Trim())
-                 + "\n\n" + Loc.Get("Update_Ask");
-        var res = MessageBox.Show(text, Loc.Get("AppName"), manual ? MessageBoxButton.YesNo : MessageBoxButton.YesNoCancel,
-            MessageBoxImage.Information, MessageBoxResult.Yes, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
-        if (res == MessageBoxResult.Yes) _ = InstallAsync(info);
-        else if (res == MessageBoxResult.No && !manual) { store.Current.SkippedUpdate = info.Version.ToString(); store.RequestSave(); }
+        if (s_window != null) { s_window.Activate(); return; }
+        var w = new Panel.UpdateWindow(info, manual);
+        s_window = w;
+        w.Closed += (_, _) =>
+        {
+            s_window = null;
+            if (w.Skipped is null) { store.Current.SkippedUpdate = info.Version.ToString(); store.RequestSave(); }
+        };
+        w.Show();
+        w.Activate();
     }
 
     private static bool _installing;
 
-    public static async Task InstallAsync(Info info)
+    /// <summary>מוריד ומתקין. מחזיר false אם בוטל; זורק חריגה אם נכשל. בהצלחה התוכנה נסגרת ונפתחת בגרסה החדשה.</summary>
+    public static async Task<bool> InstallAsync(Info info, IProgress<DownloadProgress> progress, System.Threading.CancellationToken ct, Action<string> status)
     {
-        if (_installing) return;
+        if (_installing) return false;
         _installing = true;
+        var tmp = Path.Combine(Path.GetTempPath(), "GadgetsUpdate");
         try
         {
             var me = Environment.ProcessPath ?? throw new InvalidOperationException("נתיב ה-EXE לא ידוע");
-            var tmp = Path.Combine(Path.GetTempPath(), "GadgetsUpdate");
             try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { tmp = Path.Combine(Path.GetTempPath(), "GadgetsUpdate-" + Environment.TickCount64); }
             Directory.CreateDirectory(tmp);
 
             Logger.Info($"מוריד עדכון {info.Version}: {info.Url}");
             var file = Path.Combine(tmp, info.Url.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? "new.exe" : "update.zip");
-            await using (var src = await Http.GetStreamAsync(info.Url))
-            await using (var dst = File.Create(file))
-                await src.CopyToAsync(dst);
+            using (var res = await Http.GetAsync(info.Url, HttpCompletionOption.ResponseHeadersRead, ct))
+            {
+                res.EnsureSuccessStatusCode();
+                var total = res.Content.Headers.ContentLength ?? -1;
+                await using var src = await res.Content.ReadAsStreamAsync(ct);
+                await using var dst = File.Create(file);
+                var buf = new byte[81920];
+                long got = 0, lastBytes = 0;
+                var sw = Stopwatch.StartNew();
+                double lastT = 0, speed = 0;
+                int n;
+                while ((n = await src.ReadAsync(buf, ct)) > 0)
+                {
+                    await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                    got += n;
+                    var t = sw.Elapsed.TotalSeconds;
+                    if (t - lastT >= 0.25)
+                    {
+                        var inst = (got - lastBytes) / (t - lastT);
+                        speed = speed <= 0 ? inst : speed * 0.7 + inst * 0.3; // מהירות מוחלקת
+                        lastT = t; lastBytes = got;
+                        progress.Report(new DownloadProgress(got, total, speed));
+                    }
+                }
+                progress.Report(new DownloadProgress(got, total, speed));
+                if (total > 0 && got != total) throw new IOException("ההורדה לא הושלמה");
+            }
+            status(Loc.Get("Update_Installing"));
 
             string newExe;
             if (file.EndsWith(".zip"))
@@ -146,12 +180,13 @@ internal static class Updater
 
             Logger.Info($"העדכון ל-{info.Version} מוכן, נסגר ומופעל מחדש");
             App.RequestExit?.Invoke();
+            return true;
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            Logger.Error("התקנת העדכון נכשלה", ex);
-            MessageBox.Show(Loc.Format("Update_Failed", ex.Message), Loc.Get("AppName"),
-                MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+            Logger.Info("הורדת העדכון בוטלה");
+            try { Directory.Delete(tmp, true); } catch { }
+            return false;
         }
         finally { _installing = false; }
     }

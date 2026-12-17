@@ -87,8 +87,11 @@ public sealed class SessionActionsGadget : GadgetBase
     }
 
     /// <summary>shutdown.exe מטפל בהרשאות הנדרשות בעצמו, כך שלא צריך הרשאות מנהל.</summary>
-    private static void RunShutdown(string args) =>
-        Process.Start(new ProcessStartInfo("shutdown.exe", args) { CreateNoWindow = true, UseShellExecute = false });
+    private void RunShutdown(string args)
+    {
+        try { Process.Start(new ProcessStartInfo("shutdown.exe", args) { CreateNoWindow = true, UseShellExecute = false }); }
+        catch (Exception ex) { Context.Log.Info("כיבוי/הפעלה מחדש נכשלו: " + ex.Message); }
+    }
 
     // אם המשתמש עזב את הבועה, מבטלים אישור פתוח כדי שלחיצה מקרית אחר כך לא תכבה את המחשב
     public override void OnDeactivated() => Disarm();

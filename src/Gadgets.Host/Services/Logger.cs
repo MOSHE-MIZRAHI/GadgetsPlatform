@@ -13,6 +13,9 @@ public static class Logger
 {
     private static readonly object s_lock = new();
     private static string? s_path;
+    private static string? s_last;
+    private static DateTime s_lastAt;
+    private static int s_repeats;
 
     public static string LogPath => s_path ??= InitPath();
 
@@ -33,6 +36,12 @@ public static class Logger
         {
             lock (s_lock)
             {
+                // הודעה זהה שחוזרת שוב ושוב (למשל גאדג'ט שבודק כל 2 שניות ונכשל) לא ממלאת את היומן:
+                // נרשמת פעם אחת, ואחר כך רק סיכום של כמה פעמים חזרה, לכל היותר פעם בעשר דקות
+                var key = level + message;
+                if (ex == null && key == s_last && DateTime.Now - s_lastAt < TimeSpan.FromMinutes(10)) { s_repeats++; return; }
+                if (s_repeats > 0 && key == s_last) message += $" (חזר {s_repeats} פעמים נוספות)";
+                s_last = key; s_lastAt = DateTime.Now; s_repeats = 0;
                 var fi = new FileInfo(LogPath);
                 if (fi.Exists && fi.Length > 1_000_000)
                     File.Move(LogPath, LogPath + ".old", overwrite: true);

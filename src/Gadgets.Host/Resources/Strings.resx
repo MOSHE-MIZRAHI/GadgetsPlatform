@@ -97,6 +97,17 @@
   <data name="Update_Ask" xml:space="preserve"><value>לעדכן עכשיו? התוכנה תוריד את הגרסה החדשה, תיסגר ותיפתח מחדש. ההגדרות והבועות נשמרות.</value></data>
   <data name="Update_Auto" xml:space="preserve"><value>לבדוק עדכונים אוטומטית בהפעלה</value></data>
   <data name="Update_Failed" xml:space="preserve"><value>העדכון נכשל: {0}</value></data>
+  <data name="Update_Now" xml:space="preserve"><value>עדכון עכשיו</value></data>
+  <data name="Update_Later" xml:space="preserve"><value>לא עכשיו</value></data>
+  <data name="Update_Skip" xml:space="preserve"><value>דלג על הגרסה הזו</value></data>
+  <data name="Update_Cancel" xml:space="preserve"><value>ביטול</value></data>
+  <data name="Update_Downloading" xml:space="preserve"><value>מוריד את גרסה {0}...</value></data>
+  <data name="Update_Progress" xml:space="preserve"><value>{0} מתוך {1} MB ({2}%)</value></data>
+  <data name="Update_ProgressNoTotal" xml:space="preserve"><value>ירדו {0} MB</value></data>
+  <data name="Update_Speed" xml:space="preserve"><value>מהירות: {0} · נשאר בערך {1}</value></data>
+  <data name="Update_Seconds" xml:space="preserve"><value>{0} שניות</value></data>
+  <data name="Update_Minutes" xml:space="preserve"><value>{0} דקות</value></data>
+  <data name="Update_Installing" xml:space="preserve"><value>ההורדה הסתיימה. מתקין ומפעיל מחדש...</value></data>
   <data name="Panel_Paths" xml:space="preserve"><value>מיקומים</value></data>
   <data name="Panel_SettingsFolder" xml:space="preserve"><value>תיקיית ההגדרות</value></data>
   <data name="Panel_PluginsFolder" xml:space="preserve"><value>תיקיית התוספים</value></data>
