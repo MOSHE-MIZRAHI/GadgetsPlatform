@@ -49,8 +49,20 @@ internal static class Updater
     {
         try
         {
-            var url = $"https://raw.githubusercontent.com/{Repo(s)}/main/latest.json?t={DateTime.UtcNow.Ticks}";
-            var json = await Http.GetStringAsync(url);
+            // קודם דרך ה-API של GitHub (מתעדכן מיד), ואם נחסם (מגבלת 60 בדיקות לשעה) דרך raw (מטמון של עד 5 דקות)
+            string json;
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo(s)}/contents/latest.json?ref=main");
+                req.Headers.Accept.ParseAdd("application/vnd.github.raw+json");
+                using var res = await Http.SendAsync(req);
+                res.EnsureSuccessStatusCode();
+                json = await res.Content.ReadAsStringAsync();
+            }
+            catch (HttpRequestException)
+            {
+                json = await Http.GetStringAsync($"https://raw.githubusercontent.com/{Repo(s)}/main/latest.json");
+            }
             using var doc = JsonDocument.Parse(json);
             var r = doc.RootElement;
             var ver = Version.Parse(r.GetProperty("version").GetString()!.TrimStart('v', 'V'));
