@@ -103,6 +103,8 @@ public partial class App : Application
             _tray.ShowPanel("gadgets");
         }
         _tray.PromoteSoon();
+        RequestExit = ExitApp;
+        _ = Updater.CheckOnStartupAsync(_store);
 
         MemoryTrimmer.Start();
 
@@ -139,6 +141,9 @@ public partial class App : Application
             args.SetObserved();
         };
     }
+
+    /// <summary>יציאה מסודרת מבחוץ (למשל אחרי הורדת עדכון).</summary>
+    public static Action? RequestExit;
 
     private void ExitApp()
     {

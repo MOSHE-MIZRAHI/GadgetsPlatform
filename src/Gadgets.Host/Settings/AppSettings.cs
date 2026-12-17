@@ -139,6 +139,17 @@ public sealed class AppSettings
     /// <summary>האם זו ההפעלה הראשונה (כדי לפתוח גאדג'ט דוגמה).</summary>
     public bool FirstRunDone { get; set; }
 
+    /// <summary>בדיקת עדכונים אוטומטית בהפעלה (פעם ב-12 שעות לכל היותר).</summary>
+    public bool AutoCheckUpdates { get; set; } = true;
+
+    /// <summary>מאגר GitHub הציבורי של העדכונים (owner/name). ריק = ברירת המחדל.</summary>
+    public string? UpdateRepo { get; set; }
+
+    /// <summary>גרסה שהמשתמש בחר לדלג עליה (לא נשאל עליה שוב בבדיקה האוטומטית).</summary>
+    public string? SkippedUpdate { get; set; }
+
+    public System.DateTime? LastUpdateCheck { get; set; }
+
     /// <summary>נתיב ה-EXE שהאייקון שלו כבר הוצג בשורת המשימות (Windows 11). כך מקדמים פעם אחת לכל גרסה, ולא דורסים בחירה של המשתמש.</summary>
     public string? TrayPromotedFor { get; set; }
 

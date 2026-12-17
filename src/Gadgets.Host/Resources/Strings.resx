@@ -87,6 +87,16 @@
   <data name="Panel_Backup" xml:space="preserve"><value>גיבוי</value></data>
   <data name="Panel_AboutTitle" xml:space="preserve"><value>אודות</value></data>
   <data name="Panel_Version" xml:space="preserve"><value>גרסה {0}</value></data>
+  <data name="Update_Title" xml:space="preserve"><value>עדכונים</value></data>
+  <data name="Update_Hint" xml:space="preserve"><value>התוכנה בודקת אם יצאה גרסה חדשה, ומעדכנת את עצמה בלחיצה אחת.</value></data>
+  <data name="Update_Check" xml:space="preserve"><value>בדיקת עדכונים</value></data>
+  <data name="Update_Checking" xml:space="preserve"><value>בודק...</value></data>
+  <data name="Update_NoConnection" xml:space="preserve"><value>לא הצלחתי לבדוק עכשיו (אין חיבור, או שעדיין לא פורסם עדכון).</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>יש לך את הגרסה האחרונה ({0}).</value></data>
+  <data name="Update_Available" xml:space="preserve"><value>יצאה גרסה חדשה: {0} (אצלך {1}).</value></data>
+  <data name="Update_Ask" xml:space="preserve"><value>לעדכן עכשיו? התוכנה תוריד את הגרסה החדשה, תיסגר ותיפתח מחדש. ההגדרות והבועות נשמרות.</value></data>
+  <data name="Update_Auto" xml:space="preserve"><value>לבדוק עדכונים אוטומטית בהפעלה</value></data>
+  <data name="Update_Failed" xml:space="preserve"><value>העדכון נכשל: {0}</value></data>
   <data name="Panel_Paths" xml:space="preserve"><value>מיקומים</value></data>
   <data name="Panel_SettingsFolder" xml:space="preserve"><value>תיקיית ההגדרות</value></data>
   <data name="Panel_PluginsFolder" xml:space="preserve"><value>תיקיית התוספים</value></data>

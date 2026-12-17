@@ -808,6 +808,7 @@ internal sealed class ControlPanelWindow : Window
         if (!string.IsNullOrEmpty(toggleKey))
             info.Children.Add(new TextBlock { Text = Loc.Format("Panel_Hotkey", toggleKey), Foreground = Subtle(), Margin = new Thickness(0, 6, 0, 0) });
         page.Children.Add(Card(info));
+        page.Children.Add(UpdatesCard());
 
         var paths = new StackPanel();
         paths.Children.Add(SectionTitle("Panel_Paths"));
@@ -816,6 +817,31 @@ internal sealed class ControlPanelWindow : Window
         paths.Children.Add(PathRow("Panel_LogFile", Logger.LogPath, false));
         page.Children.Add(Card(paths));
         return page;
+    }
+
+    private UIElement UpdatesCard()
+    {
+        var s = _mgr.Store.Current;
+        var stack = new StackPanel();
+        stack.Children.Add(SectionTitle("Update_Title"));
+        var status = new TextBlock { Text = Loc.Get("Update_Hint"), Foreground = Subtle(), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        stack.Children.Add(status);
+        Button? btn = null;
+        btn = Button(Loc.Get("Update_Check"), async () =>
+        {
+            btn!.IsEnabled = false;
+            status.Text = Loc.Get("Update_Checking");
+            var info = await Updater.CheckAsync(s);
+            _mgr.Store.RequestSave();
+            btn.IsEnabled = true;
+            if (info == null) status.Text = Loc.Get("Update_NoConnection");
+            else if (info.Version <= Updater.Current) status.Text = Loc.Format("Update_UpToDate", Updater.Current);
+            else { status.Text = Loc.Format("Update_Available", info.Version, Updater.Current); Updater.Offer(info, _mgr.Store, manual: true); }
+        }, accent: true);
+        btn.HorizontalAlignment = HorizontalAlignment.Left;
+        stack.Children.Add(btn);
+        stack.Children.Add(Toggle("Update_Auto", s.AutoCheckUpdates, v => { s.AutoCheckUpdates = v; s.SkippedUpdate = null; Save(); }));
+        return Card(stack);
     }
 
     private UIElement PathRow(string key, string path, bool isFolder)
