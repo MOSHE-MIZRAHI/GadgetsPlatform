@@ -50,7 +50,7 @@ public partial class App : Application
             var m = Interop.MessageWindow.ShowPanelMessage;
             if (m == 0 || !Interop.NativeMethods.PostMessage(new IntPtr(0xffff), m, IntPtr.Zero, IntPtr.Zero))
                 MessageBox.Show(Loc.Get("Error_AlreadyRunning"), Loc.Get("AppName"),
-                    MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, MessageBoxOptions.RtlReading);
+                    MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
             _singleInstance = null;
             Shutdown();
             return;

@@ -86,7 +86,7 @@ internal static class Updater
                  + (string.IsNullOrWhiteSpace(info.Notes) ? "" : "\n\n" + info.Notes.Trim())
                  + "\n\n" + Loc.Get("Update_Ask");
         var res = MessageBox.Show(text, Loc.Get("AppName"), manual ? MessageBoxButton.YesNo : MessageBoxButton.YesNoCancel,
-            MessageBoxImage.Information, MessageBoxResult.Yes, MessageBoxOptions.RtlReading);
+            MessageBoxImage.Information, MessageBoxResult.Yes, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
         if (res == MessageBoxResult.Yes) _ = InstallAsync(info);
         else if (res == MessageBoxResult.No && !manual) { store.Current.SkippedUpdate = info.Version.ToString(); store.RequestSave(); }
     }
@@ -101,7 +101,7 @@ internal static class Updater
         {
             var me = Environment.ProcessPath ?? throw new InvalidOperationException("נתיב ה-EXE לא ידוע");
             var tmp = Path.Combine(Path.GetTempPath(), "GadgetsUpdate");
-            if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+            try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { tmp = Path.Combine(Path.GetTempPath(), "GadgetsUpdate-" + Environment.TickCount64); }
             Directory.CreateDirectory(tmp);
 
             Logger.Info($"מוריד עדכון {info.Version}: {info.Url}");
@@ -136,7 +136,7 @@ internal static class Updater
             sb.AppendLine("@echo off");
             sb.AppendLine("chcp 65001 >nul");
             sb.AppendLine(":wait");
-            sb.AppendLine($"tasklist /FI \"PID eq {pid}\" 2>nul | find \"{pid}\" >nul && (timeout /t 1 /nobreak >nul & goto wait)");
+            sb.AppendLine($"tasklist /FI \"PID eq {pid}\" 2>nul | find \" {pid} \" >nul && (timeout /t 1 /nobreak >nul & goto wait)");
             sb.AppendLine($"del /f /q \"{me}\" >nul 2>&1");
             sb.AppendLine($"start \"\" \"{target}\"");
             sb.AppendLine($"rmdir /s /q \"{tmp}\" >nul 2>&1");
@@ -151,7 +151,7 @@ internal static class Updater
         {
             Logger.Error("התקנת העדכון נכשלה", ex);
             MessageBox.Show(Loc.Format("Update_Failed", ex.Message), Loc.Get("AppName"),
-                MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, MessageBoxOptions.RtlReading);
+                MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
         }
         finally { _installing = false; }
     }

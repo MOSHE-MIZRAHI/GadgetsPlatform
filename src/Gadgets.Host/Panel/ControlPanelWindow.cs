@@ -389,7 +389,7 @@ internal sealed class ControlPanelWindow : Window
             {
                 Logger.Warn($"התקנת התוסף {f} נכשלה: {ex.Message}");
                 MessageBox.Show(this, Loc.Format("Panel_InstallFailed", Path.GetFileName(f), ex.Message), Loc.Get("AppName"),
-                    MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, MessageBoxOptions.RtlReading);
+                    MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
             }
         }
         if (installed.Count == 0) return;
