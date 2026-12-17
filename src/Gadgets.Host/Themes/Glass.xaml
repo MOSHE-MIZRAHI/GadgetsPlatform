@@ -111,13 +111,14 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Background="Transparent">
+                        <!-- המתג צמוד לטקסט, לפניו (ב-RTL: מימין לטקסט), כדי שיהיה ברור לאיזו שורה הוא שייך -->
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <ContentPresenter VerticalAlignment="Center" />
-                        <Border x:Name="Track" Grid.Column="1" Width="34" Height="18" CornerRadius="9"
-                                Background="{DynamicResource ControlFill}" Margin="8,0,0,0">
+                        <ContentPresenter Grid.Column="1" VerticalAlignment="Center" />
+                        <Border x:Name="Track" Grid.Column="0" Width="34" Height="18" CornerRadius="9"
+                                Background="{DynamicResource ControlFill}" Margin="0,0,8,0">
                             <Ellipse x:Name="Knob" Width="12" Height="12" Fill="White" HorizontalAlignment="Right" Margin="3,0" />
                         </Border>
                     </Grid>

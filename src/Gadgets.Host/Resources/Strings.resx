@@ -79,10 +79,11 @@
   <data name="Panel_Search" xml:space="preserve"><value>חיפוש גאדג'ט לפי שם או תיאור</value></data>
   <data name="Panel_ClearSearch" xml:space="preserve"><value>ניקוי</value></data>
   <data name="Panel_GroupOrder" xml:space="preserve"><value>הסדר בבועה</value></data>
-  <data name="Panel_GroupOrderHint" xml:space="preserve"><value>הראשון מופיע ראשון: מימין בשורה, למעלה בעמודה, ראשון ברשת, הגדול בצורת "ראשי וקטנים" והלשונית הראשונה.</value></data>
+  <data name="Panel_GroupOrderHint" xml:space="preserve"><value>גוררים שורה למקום הרצוי, או משתמשים בחצים. הראשון מופיע ראשון: מימין בשורה, למעלה בעמודה, ראשון ברשת, הגדול בצורת "ראשי וקטנים" והלשונית הראשונה.</value></data>
   <data name="Panel_GroupOrderEmpty" xml:space="preserve"><value>עדיין לא נבחרו גאדג׳טים.</value></data>
   <data name="Panel_MoveUp" xml:space="preserve"><value>הזזה קודימה</value></data>
   <data name="Panel_MoveDown" xml:space="preserve"><value>הזזה אחורה</value></data>
+  <data name="Panel_DragHint" xml:space="preserve"><value>אפשר גם לגרור את השורה למקום אחר</value></data>
   <data name="Panel_SearchEmpty" xml:space="preserve"><value>לא נמצאו גאדג'טים מתאימים</value></data>
   <data name="Panel_DndTurnOff" xml:space="preserve"><value>כיבוי "נא לא להפריע"</value></data>
   <data name="Panel_DndBanner" xml:space="preserve"><value>"נא לא להפריע" של Windows פעיל, ולכן בועות "תמיד עליון" הורדו זמנית לשולחן העבודה. הן יחזרו למעלה כשתכבו אותו. אפשר לבטל את ההתנהגות הזו בהגדרות.</value></data>

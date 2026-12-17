@@ -423,6 +423,8 @@ internal sealed class ControlPanelWindow : Window
         var picks = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         var boxes = new List<CheckBox>();
         var order = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        var orderRows = new List<Border>();
+        var dragFrom = -1;
         foreach (var p in _mgr.Catalog.All.OrderBy(p => p.Manifest.Category).ThenBy(p => p.Manifest.Name))
         {
             var m = p.Manifest;
@@ -474,24 +476,88 @@ internal sealed class ControlPanelWindow : Window
         stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_GroupOrder"), FontSize = 13, Margin = new Thickness(0, 0, 0, 2) });
         stack.Children.Add(new TextBlock { Text = Loc.Get("Panel_GroupOrderHint"), FontSize = 12, Foreground = Subtle(), Margin = new Thickness(0, 0, 0, 6), TextWrapping = TextWrapping.Wrap });
         stack.Children.Add(order);
+        // גרירה: מחזיקים שורה וגוררים אותה למקום אחר; השורה שעליה היא תנחת מסומנת ברקע
+        int TargetIndex(DragEventArgs e)
+        {
+            for (var i = 0; i < orderRows.Count; i++)
+            {
+                var y = e.GetPosition(orderRows[i]).Y;
+                if (y < orderRows[i].ActualHeight) return i;
+            }
+            return orderRows.Count - 1;
+        }
+        void Mark(int target)
+        {
+            for (var i = 0; i < orderRows.Count; i++)
+            {
+                if (i == target && target != dragFrom) orderRows[i].SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+                else orderRows[i].Background = Brushes.Transparent;
+            }
+        }
+        order.AllowDrop = true;
+        order.Background = Brushes.Transparent;
+        order.DragOver += (_, e) =>
+        {
+            if (dragFrom < 0) { e.Effects = DragDropEffects.None; e.Handled = true; return; }
+            e.Effects = DragDropEffects.Move;
+            Mark(TargetIndex(e));
+            e.Handled = true;
+        };
+        order.DragLeave += (_, _) => Mark(-1);
+        order.Drop += (_, e) =>
+        {
+            var to = TargetIndex(e);
+            if (dragFrom >= 0 && to != dragFrom && to >= 0 && to < _groupPick.Count)
+            {
+                var item = _groupPick[dragFrom];
+                _groupPick.RemoveAt(dragFrom);
+                _groupPick.Insert(to, item);
+            }
+            dragFrom = -1;
+            RenderOrder();
+            e.Handled = true;
+        };
+
         void RenderOrder()
         {
             order.Children.Clear();
+            orderRows.Clear();
             for (var i = 0; i < _groupPick.Count; i++)
             {
                 var gm = _mgr.Catalog.Find(_groupPick[i])?.Manifest;
                 if (gm is null) continue;
-                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4), MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left, LastChildFill = true };
                 var idx = i;
+                // סדר הילדים ב-RTL: ידית הגרירה, החיצים ואז הטקסט, כך שהכפתורים צמודים מימין לטקסט
+                var line = new StackPanel { Orientation = Orientation.Horizontal };
+                var handle = new TextBlock { Text = "⠿", FontSize = 16, Foreground = Subtle(), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 0), Cursor = System.Windows.Input.Cursors.SizeAll, ToolTip = Loc.Get("Panel_DragHint") };
+                line.Children.Add(handle);
                 var up = Button("▲", () => { (_groupPick[idx - 1], _groupPick[idx]) = (_groupPick[idx], _groupPick[idx - 1]); RenderOrder(); });
                 var down = Button("▼", () => { (_groupPick[idx + 1], _groupPick[idx]) = (_groupPick[idx], _groupPick[idx + 1]); RenderOrder(); });
                 up.ToolTip = Loc.Get("Panel_MoveUp"); down.ToolTip = Loc.Get("Panel_MoveDown");
-                up.IsEnabled = i > 0; down.IsEnabled = i < _groupPick.Count - 1;
+                // בשורה הראשונה רק "למטה", באחרונה רק "למעלה" (המקום נשמר כדי שהשורות יישארו מיושרות)
+                up.Visibility = i > 0 ? Visibility.Visible : Visibility.Hidden;
+                down.Visibility = i < _groupPick.Count - 1 ? Visibility.Visible : Visibility.Hidden;
                 up.Padding = down.Padding = new Thickness(10, 2, 10, 2);
-                up.Margin = down.Margin = new Thickness(4, 0, 0, 0);
-                DockPanel.SetDock(down, Dock.Right); DockPanel.SetDock(up, Dock.Right);
-                row.Children.Add(down); row.Children.Add(up);
-                row.Children.Add(new TextBlock { Text = $"{i + 1}. {(gm.Icon.Length <= 4 ? gm.Icon : "◻")} {gm.Name}", FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Width = 260, TextTrimming = TextTrimming.CharacterEllipsis });
+                up.Margin = down.Margin = new Thickness(0, 0, 4, 0);
+                line.Children.Add(up); line.Children.Add(down);
+                line.Children.Add(new TextBlock { Text = $"{i + 1}. {(gm.Icon.Length <= 4 ? gm.Icon : "◻")} {gm.Name}", FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), MaxWidth = 300, TextTrimming = TextTrimming.CharacterEllipsis });
+                var row = new Border { Child = line, CornerRadius = new CornerRadius(8), Padding = new Thickness(2, 3, 2, 3), Margin = new Thickness(0, 0, 0, 2), Background = Brushes.Transparent, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left };
+                System.Windows.Point? press = null;
+                row.PreviewMouseLeftButtonDown += (_, e) => { if (e.OriginalSource is not DependencyObject d || !IsInsideButton(d, row)) press = e.GetPosition(order); };
+                row.PreviewMouseLeftButtonUp += (_, _) => press = null;
+                row.PreviewMouseMove += (_, e) =>
+                {
+                    if (press is not System.Windows.Point p0 || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
+                    var p = e.GetPosition(order);
+                    if (Math.Abs(p.Y - p0.Y) < 4 && Math.Abs(p.X - p0.X) < 4) return;
+                    press = null;
+                    dragFrom = idx;
+                    row.Opacity = 0.5;
+                    DragDrop.DoDragDrop(row, "group-order", DragDropEffects.Move);
+                    row.Opacity = 1;
+                    if (dragFrom >= 0) { dragFrom = -1; Mark(-1); } // השחרור היה מחוץ לרשימה
+                };
+                orderRows.Add(row);
                 order.Children.Add(row);
             }
             if (_groupPick.Count == 0)
@@ -950,6 +1016,13 @@ internal sealed class ControlPanelWindow : Window
         box.Children.Add(hintText);
         box.Children.Add(clear);
         return (box, tb);
+    }
+
+    private static bool IsInsideButton(DependencyObject d, DependencyObject stop)
+    {
+        for (var cur = d; cur != null && cur != stop; cur = cur is Visual ? VisualTreeHelper.GetParent(cur) : LogicalTreeHelper.GetParent(cur))
+            if (cur is System.Windows.Controls.Primitives.ButtonBase) return true;
+        return false;
     }
 
     private static ControlTemplate? s_flatButton;
